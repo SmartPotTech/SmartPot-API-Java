@@ -2,9 +2,12 @@ package app.smartpot.api.mail.service;
 
 import app.smartpot.api.config.SmartPotProperties;
 import app.smartpot.api.users.model.entity.User;
+
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -29,13 +32,18 @@ public class MailService {
     @Async
     public void sendWelcome(User user) {
         String loginUrl = properties.webBaseUrl() + "/login";
-        send(user.getEmail(), "Bienvenido a SmartPot", MailTemplates.welcome(user.getName(), loginUrl));
+        send(
+                user.getEmail(),
+                "Bienvenido a SmartPot",
+                MailTemplates.welcome(user.getName(), loginUrl));
     }
 
     @Async
     public void sendPasswordReset(User user, String token, Duration validity) {
         String resetUrl = properties.webBaseUrl() + "/reset-password?token=" + token;
-        send(user.getEmail(), "Restablece tu contraseña de SmartPot",
+        send(
+                user.getEmail(),
+                "Restablece tu contraseña de SmartPot",
                 MailTemplates.passwordReset(user.getName(), resetUrl, validity.toMinutes()));
     }
 
@@ -46,7 +54,8 @@ public class MailService {
         }
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            MimeMessageHelper helper =
+                    new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             helper.setFrom(properties.mail().from());
             helper.setTo(to);
             helper.setSubject(subject);

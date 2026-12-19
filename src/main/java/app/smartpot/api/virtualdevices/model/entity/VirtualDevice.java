@@ -1,10 +1,12 @@
 package app.smartpot.api.virtualdevices.model.entity;
 
 import app.smartpot.api.readings.model.entity.Measures;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -23,8 +25,7 @@ import java.time.Instant;
 @Document(collection = "virtual_devices")
 public class VirtualDevice {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     @Indexed(unique = true)
     @Field(targetType = FieldType.OBJECT_ID)
@@ -43,7 +44,8 @@ public class VirtualDevice {
     private int intervalSeconds;
 
     /**
-     * false mientras la simulación está en pausa; las configuraciones anteriores a este campo están activas.
+     * false mientras la simulación está en pausa; las configuraciones anteriores a este campo están
+     * activas.
      */
     private Boolean active;
 

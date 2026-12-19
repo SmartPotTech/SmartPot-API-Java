@@ -2,6 +2,7 @@ package app.smartpot.api.commands.repository;
 
 import app.smartpot.api.commands.model.entity.Command;
 import app.smartpot.api.commands.model.entity.CommandStatus;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;

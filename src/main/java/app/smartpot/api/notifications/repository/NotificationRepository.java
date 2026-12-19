@@ -2,6 +2,7 @@ package app.smartpot.api.notifications.repository;
 
 import app.smartpot.api.notifications.model.entity.Notification;
 import app.smartpot.api.notifications.model.entity.NotificationType;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
@@ -15,7 +16,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
 
     List<Notification> findByUserIdOrderByCreatedAtDesc(String userId, Pageable pageable);
 
-    List<Notification> findByUserIdAndReadFalseOrderByCreatedAtDesc(String userId, Pageable pageable);
+    List<Notification> findByUserIdAndReadFalseOrderByCreatedAtDesc(
+            String userId, Pageable pageable);
 
     List<Notification> findByUserIdAndReadFalse(String userId);
 
@@ -27,7 +29,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
 
     void deleteByCropId(String cropId);
 
-    List<Notification> findByCropIdAndCreatedAtAfterOrderByCreatedAtAsc(String cropId, Instant after);
+    List<Notification> findByCropIdAndCreatedAtAfterOrderByCreatedAtAsc(
+            String cropId, Instant after);
 
     long countByCropIdAndTypeAndCreatedAtAfter(String cropId, NotificationType type, Instant after);
 }

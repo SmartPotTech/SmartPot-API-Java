@@ -7,6 +7,7 @@ import app.smartpot.api.notifications.model.entity.Notification;
 import app.smartpot.api.notifications.model.entity.NotificationType;
 import app.smartpot.api.notifications.model.event.NotificationCreatedEvent;
 import app.smartpot.api.notifications.repository.NotificationRepository;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -25,33 +26,43 @@ public class NotificationService {
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
 
-    public NotificationService(NotificationRepository repository, CacheStore cacheStore,
-                               ApplicationEventPublisher publisher, Clock clock) {
+    public NotificationService(
+            NotificationRepository repository,
+            CacheStore cacheStore,
+            ApplicationEventPublisher publisher,
+            Clock clock) {
         this.repository = repository;
         this.cacheStore = cacheStore;
         this.publisher = publisher;
         this.clock = clock;
     }
 
-    public Notification notify(String userId, String cropId, NotificationType type, String title, String message) {
-        Notification notification = repository.save(Notification.builder()
-                .userId(userId)
-                .cropId(cropId)
-                .type(type)
-                .title(title)
-                .message(message)
-                .read(false)
-                .createdAt(clock.instant())
-                .build());
+    public Notification notify(
+            String userId, String cropId, NotificationType type, String title, String message) {
+        Notification notification =
+                repository.save(
+                        Notification.builder()
+                                .userId(userId)
+                                .cropId(cropId)
+                                .type(type)
+                                .title(title)
+                                .message(message)
+                                .read(false)
+                                .createdAt(clock.instant())
+                                .build());
         publisher.publishEvent(new NotificationCreatedEvent(notification));
         return notification;
     }
 
-    /**
-     * Crea la notificación solo si no se envió otra con la misma llave durante el enfriamiento.
-     */
-    public boolean notifyOnce(String cooldownKey, Duration cooldown, String userId, String cropId,
-                              NotificationType type, String title, String message) {
+    /** Crea la notificación solo si no se envió otra con la misma llave durante el enfriamiento. */
+    public boolean notifyOnce(
+            String cooldownKey,
+            Duration cooldown,
+            String userId,
+            String cropId,
+            NotificationType type,
+            String title,
+            String message) {
         if (!cacheStore.setIfAbsent("notify:" + cooldownKey, cooldown)) {
             return false;
         }
@@ -96,7 +107,8 @@ public class NotificationService {
 
     private Notification find(String userId, String notificationId) {
         ObjectIds.require(notificationId, NOT_FOUND);
-        return repository.findByIdAndUserId(notificationId, userId)
+        return repository
+                .findByIdAndUserId(notificationId, userId)
                 .orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 }

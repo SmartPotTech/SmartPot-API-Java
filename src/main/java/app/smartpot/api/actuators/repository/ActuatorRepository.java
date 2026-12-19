@@ -2,6 +2,7 @@ package app.smartpot.api.actuators.repository;
 
 import app.smartpot.api.actuators.model.entity.Actuator;
 import app.smartpot.api.actuators.model.entity.ActuatorType;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

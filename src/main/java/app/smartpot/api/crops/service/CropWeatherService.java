@@ -5,8 +5,11 @@ import app.smartpot.api.crops.model.entity.Crop;
 import app.smartpot.api.crops.model.entity.Placement;
 import app.smartpot.api.virtualdevices.model.dto.SimulatorPot;
 import app.smartpot.api.virtualdevices.service.SimulatorClient;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -15,9 +18,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Clima actual del lugar de un cultivo, real o virtual. Lo consulta el simulador, que es el único componente con
- * salida al servicio de clima, y se guarda 10 minutos por lugar; si falla, no se vuelve a intentar en 2 minutos.
- * Sirve para ilustrar el cultivo y para que el asistente compare los sensores con el clima de afuera.
+ * Clima actual del lugar de un cultivo, real o virtual. Lo consulta el simulador, que es el único
+ * componente con salida al servicio de clima, y se guarda 10 minutos por lugar; si falla, no se
+ * vuelve a intentar en 2 minutos. Sirve para ilustrar el cultivo y para que el asistente compare
+ * los sensores con el clima de afuera.
  */
 @Slf4j
 @Service
@@ -31,7 +35,8 @@ public class CropWeatherService {
     private final CacheStore cacheStore;
     private final JsonMapper jsonMapper;
 
-    public CropWeatherService(SimulatorClient simulator, CacheStore cacheStore, JsonMapper jsonMapper) {
+    public CropWeatherService(
+            SimulatorClient simulator, CacheStore cacheStore, JsonMapper jsonMapper) {
         this.simulator = simulator;
         this.cacheStore = cacheStore;
         this.jsonMapper = jsonMapper;
@@ -43,12 +48,18 @@ public class CropWeatherService {
             return Optional.empty();
         }
         Placement.Location location = placement.location();
-        String key = String.format(Locale.ROOT, "weather:%.2f:%.2f", location.latitude(), location.longitude());
+        String key =
+                String.format(
+                        Locale.ROOT,
+                        "weather:%.2f:%.2f",
+                        location.latitude(),
+                        location.longitude());
         Optional<String> cached = cacheStore.get(key);
         if (cached.isPresent()) {
             return NONE.equals(cached.get()) ? Optional.empty() : read(cached.get());
         }
-        Optional<SimulatorPot.Weather> weather = simulator.weather(location.latitude(), location.longitude());
+        Optional<SimulatorPot.Weather> weather =
+                simulator.weather(location.latitude(), location.longitude());
         if (weather.isPresent()) {
             cacheStore.put(key, jsonMapper.writeValueAsString(weather.get()), TTL);
         } else {

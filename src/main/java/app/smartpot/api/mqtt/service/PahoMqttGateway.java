@@ -3,7 +3,9 @@ package app.smartpot.api.mqtt.service;
 import app.smartpot.api.mqtt.config.MqttProperties;
 import app.smartpot.api.mqtt.model.MqttConnectedEvent;
 import app.smartpot.api.mqtt.model.MqttMessageEvent;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.springframework.beans.factory.DisposableBean;
@@ -23,8 +25,11 @@ import java.util.concurrent.Executors;
  * bloquear el hilo de callbacks de Paho.
  */
 @Slf4j
-public class PahoMqttGateway implements MqttGateway, MqttCallbackExtended,
-        ApplicationListener<ApplicationReadyEvent>, DisposableBean {
+public class PahoMqttGateway
+        implements MqttGateway,
+                MqttCallbackExtended,
+                ApplicationListener<ApplicationReadyEvent>,
+                DisposableBean {
 
     private static final long PUBLISH_TIMEOUT_MS = 5_000;
     private static final long RETRY_DELAY_MS = 5_000;
@@ -36,12 +41,17 @@ public class PahoMqttGateway implements MqttGateway, MqttCallbackExtended,
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private volatile boolean running = true;
 
-    public PahoMqttGateway(MqttProperties properties, MqttTopicResolver topics, ApplicationEventPublisher publisher)
+    public PahoMqttGateway(
+            MqttProperties properties,
+            MqttTopicResolver topics,
+            ApplicationEventPublisher publisher)
             throws MqttException {
         this.topics = topics;
         this.publisher = publisher;
-        String clientId = properties.clientId() + "-" + UUID.randomUUID().toString().substring(0, 8);
-        this.client = new MqttAsyncClient(properties.brokerUri(), clientId, new MemoryPersistence());
+        String clientId =
+                properties.clientId() + "-" + UUID.randomUUID().toString().substring(0, 8);
+        this.client =
+                new MqttAsyncClient(properties.brokerUri(), clientId, new MemoryPersistence());
         this.client.setCallback(this);
         this.options = new MqttConnectOptions();
         options.setCleanSession(true);
@@ -69,8 +79,10 @@ public class PahoMqttGateway implements MqttGateway, MqttCallbackExtended,
                 client.connect(options).waitForCompletion(15_000);
                 return;
             } catch (MqttException ex) {
-                log.warn("No se pudo conectar al broker MQTT ({}); se reintenta en {} s",
-                        ex.getMessage(), RETRY_DELAY_MS / 1000);
+                log.warn(
+                        "No se pudo conectar al broker MQTT ({}); se reintenta en {} s",
+                        ex.getMessage(),
+                        RETRY_DELAY_MS / 1000);
                 sleep();
             }
         }
@@ -83,7 +95,10 @@ public class PahoMqttGateway implements MqttGateway, MqttCallbackExtended,
             subscriptions.add(MqttTopicResolver.CONTROL_RESPONSE_TOPIC);
             int[] qos = subscriptions.stream().mapToInt(topic -> 1).toArray();
             client.subscribe(subscriptions.toArray(String[]::new), qos);
-            log.info("Conectado al broker MQTT {} ({})", serverUri, reconnect ? "reconexión" : "primera conexión");
+            log.info(
+                    "Conectado al broker MQTT {} ({})",
+                    serverUri,
+                    reconnect ? "reconexión" : "primera conexión");
             publisher.publishEvent(new MqttConnectedEvent(reconnect));
         } catch (MqttException ex) {
             log.error("No se pudo suscribir a los tópicos de SmartPot", ex);
@@ -92,7 +107,9 @@ public class PahoMqttGateway implements MqttGateway, MqttCallbackExtended,
 
     @Override
     public void connectionLost(Throwable cause) {
-        log.warn("Se perdió la conexión con el broker MQTT: {}", cause == null ? "sin detalle" : cause.getMessage());
+        log.warn(
+                "Se perdió la conexión con el broker MQTT: {}",
+                cause == null ? "sin detalle" : cause.getMessage());
     }
 
     @Override

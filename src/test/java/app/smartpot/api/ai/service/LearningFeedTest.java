@@ -1,5 +1,9 @@
 package app.smartpot.api.ai.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import app.smartpot.api.ai.config.AiLearningProperties;
 import app.smartpot.api.ai.config.AiProperties;
 import app.smartpot.api.ai.model.dto.LearningBatch;
@@ -11,6 +15,7 @@ import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.readings.model.ReadingRecordedEvent;
 import app.smartpot.api.readings.model.entity.Measures;
 import app.smartpot.api.readings.model.entity.Reading;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,10 +23,6 @@ import org.mockito.ArgumentCaptor;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 class LearningFeedTest {
 
@@ -37,17 +38,31 @@ class LearningFeedTest {
 
     private static ReadingRecordedEvent reading(String cropId, int minute, CropKind kind) {
         Crop crop = Crop.builder().id(cropId).type(CropType.LETTUCE).kind(kind).build();
-        return new ReadingRecordedEvent(crop, Reading.builder().cropId(cropId)
-                .measuredAt(Instant.parse("2026-09-27T17:00:00Z").plusSeconds(minute * 60L))
-                .measures(Measures.builder().soilMoisture(64.0).build()).build());
+        return new ReadingRecordedEvent(
+                crop,
+                Reading.builder()
+                        .cropId(cropId)
+                        .measuredAt(Instant.parse("2026-09-27T17:00:00Z").plusSeconds(minute * 60L))
+                        .measures(Measures.builder().soilMoisture(64.0).build())
+                        .build());
     }
 
     @BeforeEach
     void setUp() {
         when(aiClient.isEnabled()).thenReturn(true);
-        AiProperties ai = new AiProperties(true, "http://ai", "t", Duration.ofSeconds(2), Duration.ofMinutes(5),
-                Duration.ofMinutes(10), 48, ZoneId.of("America/Bogota"));
-        feed = new LearningFeed(aiClient, ai, new AiLearningProperties(true, Duration.ofSeconds(10)));
+        AiProperties ai =
+                new AiProperties(
+                        true,
+                        "http://ai",
+                        "t",
+                        Duration.ofSeconds(2),
+                        Duration.ofMinutes(5),
+                        Duration.ofMinutes(10),
+                        48,
+                        ZoneId.of("America/Bogota"));
+        feed =
+                new LearningFeed(
+                        aiClient, ai, new AiLearningProperties(true, Duration.ofSeconds(10)));
     }
 
     @Test
@@ -110,9 +125,19 @@ class LearningFeedTest {
 
     @Test
     void staysQuietWhenLearningIsOff() {
-        feed = new LearningFeed(aiClient, new AiProperties(true, "http://ai", "t", Duration.ofSeconds(2),
-                Duration.ofMinutes(5), Duration.ofMinutes(10), 48, ZoneId.of("UTC")),
-                new AiLearningProperties(false, null));
+        feed =
+                new LearningFeed(
+                        aiClient,
+                        new AiProperties(
+                                true,
+                                "http://ai",
+                                "t",
+                                Duration.ofSeconds(2),
+                                Duration.ofMinutes(5),
+                                Duration.ofMinutes(10),
+                                48,
+                                ZoneId.of("UTC")),
+                        new AiLearningProperties(false, null));
         feed.onReading(reading(CROP, 0));
         feed.flush();
         verify(aiClient, never()).learn(any());

@@ -17,7 +17,9 @@ import app.smartpot.api.users.model.entity.UserRole;
 import app.smartpot.api.users.repository.UserRepository;
 import app.smartpot.api.users.service.UserService;
 import app.smartpot.api.users.validator.PasswordPolicy;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -49,9 +51,15 @@ public class AuthService {
     private final SecureRandom random = new SecureRandom();
     private final String dummyHash;
 
-    public AuthService(UserRepository userRepository, PasswordResetTokenRepository resetTokenRepository,
-                       PasswordEncoder passwordEncoder, JwtService jwtService, MailService mailService,
-                       NotificationService notificationService, Clock clock, SmartPotProperties properties) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordResetTokenRepository resetTokenRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            MailService mailService,
+            NotificationService notificationService,
+            Clock clock,
+            SmartPotProperties properties) {
         this.userRepository = userRepository;
         this.resetTokenRepository = resetTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -65,7 +73,9 @@ public class AuthService {
 
     static String sha256(String value) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
@@ -79,21 +89,26 @@ public class AuthService {
             throw ApiException.conflict("Ya existe una cuenta con ese correo");
         }
         Instant now = clock.instant();
-        User user = User.builder()
-                .name(request.name().trim())
-                .lastName(request.lastName().trim())
-                .email(email)
-                .passwordHash(passwordEncoder.encode(request.password()))
-                .role(UserRole.USER)
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
+        User user =
+                User.builder()
+                        .name(request.name().trim())
+                        .lastName(request.lastName().trim())
+                        .email(email)
+                        .passwordHash(passwordEncoder.encode(request.password()))
+                        .role(UserRole.USER)
+                        .createdAt(now)
+                        .updatedAt(now)
+                        .build();
         try {
             user = userRepository.save(user);
         } catch (DuplicateKeyException ex) {
             throw ApiException.conflict("Ya existe una cuenta con ese correo");
         }
-        notificationService.notify(user.getId(), null, NotificationType.INFO, "¡Bienvenido a SmartPot!",
+        notificationService.notify(
+                user.getId(),
+                null,
+                NotificationType.INFO,
+                "¡Bienvenido a SmartPot!",
                 "Crea tu primer cultivo, real o virtual, para empezar a monitorearlo.");
         mailService.sendWelcome(user);
         log.info("Cuenta registrada: {}", user.getId());
@@ -115,34 +130,49 @@ public class AuthService {
 
     public void requestPasswordReset(String rawEmail) {
         String email = UserService.normalizeEmail(rawEmail);
-        userRepository.findByEmail(email).ifPresent(user -> {
-            byte[] bytes = new byte[32];
-            random.nextBytes(bytes);
-            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            Instant now = clock.instant();
-            resetTokenRepository.deleteByUserId(user.getId());
-            resetTokenRepository.save(PasswordResetToken.builder()
-                    .tokenHash(sha256(token))
-                    .userId(user.getId())
-                    .createdAt(now)
-                    .expiresAt(now.plus(resetExpiration))
-                    .build());
-            mailService.sendPasswordReset(user, token, resetExpiration);
-        });
+        userRepository
+                .findByEmail(email)
+                .ifPresent(user -> {
+                    byte[] bytes = new byte[32];
+                    random.nextBytes(bytes);
+                    String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+                    Instant now = clock.instant();
+                    resetTokenRepository.deleteByUserId(user.getId());
+                    resetTokenRepository.save(
+                            PasswordResetToken.builder()
+                                    .tokenHash(sha256(token))
+                                    .userId(user.getId())
+                                    .createdAt(now)
+                                    .expiresAt(now.plus(resetExpiration))
+                                    .build());
+                    mailService.sendPasswordReset(user, token, resetExpiration);
+                });
     }
 
     public void resetPassword(ResetPasswordRequest request) {
-        PasswordResetToken resetToken = resetTokenRepository.findByTokenHash(sha256(request.token()))
-                .filter(token -> token.getExpiresAt().isAfter(clock.instant()))
-                .orElseThrow(() -> ApiException.badRequest("El enlace de recuperación no es válido o ya venció"));
+        PasswordResetToken resetToken =
+                resetTokenRepository
+                        .findByTokenHash(sha256(request.token()))
+                        .filter(token -> token.getExpiresAt().isAfter(clock.instant()))
+                        .orElseThrow(() ->
+                                ApiException.badRequest(
+                                        "El enlace de recuperación no es válido o ya venció"));
         PasswordPolicy.validate(request.password());
-        User user = userRepository.findById(resetToken.getUserId())
-                .orElseThrow(() -> ApiException.badRequest("El enlace de recuperación no es válido o ya venció"));
+        User user =
+                userRepository
+                        .findById(resetToken.getUserId())
+                        .orElseThrow(() ->
+                                ApiException.badRequest(
+                                        "El enlace de recuperación no es válido o ya venció"));
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setUpdatedAt(clock.instant());
         userRepository.save(user);
         resetTokenRepository.deleteByUserId(user.getId());
-        notificationService.notify(user.getId(), null, NotificationType.INFO, "Contraseña actualizada",
+        notificationService.notify(
+                user.getId(),
+                null,
+                NotificationType.INFO,
+                "Contraseña actualizada",
                 "Tu contraseña se cambió con el enlace de recuperación.");
     }
 

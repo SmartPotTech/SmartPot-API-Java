@@ -5,6 +5,7 @@ import app.smartpot.api.channels.model.entity.ChannelType;
 import app.smartpot.api.channels.service.ChannelMessage;
 import app.smartpot.api.channels.service.NotificationChannel;
 import app.smartpot.api.notifications.model.entity.NotificationType;
+
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -13,12 +14,13 @@ import java.util.Map;
 @Component
 public class TelegramChannel implements NotificationChannel {
 
-    private static final Map<NotificationType, String> ICONS = Map.of(
-            NotificationType.ALERT, "⚠️",
-            NotificationType.DEVICE, "📡",
-            NotificationType.AI, "🤖",
-            NotificationType.COMMAND, "💧",
-            NotificationType.INFO, "🌱");
+    private static final Map<NotificationType, String> ICONS =
+            Map.of(
+                    NotificationType.ALERT, "⚠️",
+                    NotificationType.DEVICE, "📡",
+                    NotificationType.AI, "🤖",
+                    NotificationType.COMMAND, "💧",
+                    NotificationType.INFO, "🌱");
 
     private final TelegramProperties properties;
     private final TelegramClient client;
@@ -33,11 +35,11 @@ public class TelegramChannel implements NotificationChannel {
         return icon + " <b>" + escape(message.title()) + "</b>\n" + escape(message.body());
     }
 
-    /**
-     * Telegram solo reconoce &amp;, &lt;, &gt; y &quot;: las tildes y la ñ van tal cual.
-     */
+    /** Telegram solo reconoce &amp;, &lt;, &gt; y &quot;: las tildes y la ñ van tal cual. */
     static String escape(String text) {
-        return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return text == null
+                ? ""
+                : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     @Override
@@ -67,7 +69,8 @@ public class TelegramChannel implements NotificationChannel {
 
     @Override
     public String description() {
-        return "Recibe las alertas, los resúmenes y las acciones del asistente en un chat con el bot de SmartPot.";
+        return "Recibe las alertas, los resúmenes y las acciones del asistente en un chat con el"
+                   + " bot de SmartPot.";
     }
 
     @Override

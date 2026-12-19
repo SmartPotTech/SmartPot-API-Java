@@ -4,10 +4,13 @@ import app.smartpot.api.crops.model.entity.Crop;
 import app.smartpot.api.crops.repository.CropRepository;
 import app.smartpot.api.mqtt.model.MqttConnectedEvent;
 import app.smartpot.api.security.service.EncryptionService;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Administra las cuentas de dispositivo en Mosquitto con el plugin de seguridad dinámica:
- * un cliente por cultivo (usuario = id del cultivo) con el rol «device».
+ * Administra las cuentas de dispositivo en Mosquitto con el plugin de seguridad dinámica: un
+ * cliente por cultivo (usuario = id del cultivo) con el rol «device».
  */
 @Slf4j
 @Component
@@ -34,10 +37,15 @@ public class DeviceProvisioner {
     private final CropRepository cropRepository;
     private final EncryptionService encryptionService;
     private final JsonMapper jsonMapper;
-    private final Map<String, CompletableFuture<List<JsonNode>>> pending = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<List<JsonNode>>> pending =
+            new ConcurrentHashMap<>();
 
-    public DeviceProvisioner(MqttGateway gateway, MqttTopicResolver topics, CropRepository cropRepository,
-                             EncryptionService encryptionService, JsonMapper jsonMapper) {
+    public DeviceProvisioner(
+            MqttGateway gateway,
+            MqttTopicResolver topics,
+            CropRepository cropRepository,
+            EncryptionService encryptionService,
+            JsonMapper jsonMapper) {
         this.gateway = gateway;
         this.topics = topics;
         this.cropRepository = cropRepository;
@@ -77,7 +85,9 @@ public class DeviceProvisioner {
                 String key = encryptionService.decrypt(crop.getDevice().getKeyCiphertext());
                 commands.addAll(upsertClient(crop.getId(), key));
             } catch (IllegalStateException ex) {
-                log.warn("No se pudo descifrar la clave del dispositivo {}; hay que rotarla", crop.getId());
+                log.warn(
+                        "No se pudo descifrar la clave del dispositivo {}; hay que rotarla",
+                        crop.getId());
             }
         }
         for (int from = 0; from < commands.size(); from += BATCH_SIZE) {
@@ -97,9 +107,7 @@ public class DeviceProvisioner {
         send(commands);
     }
 
-    /**
-     * Crea o actualiza la cuenta del dispositivo. Con kick=true desconecta la sesión anterior.
-     */
+    /** Crea o actualiza la cuenta del dispositivo. Con kick=true desconecta la sesión anterior. */
     public boolean provision(String cropId, String key, boolean kick) {
         if (!gateway.isEnabled()) {
             return false;
@@ -124,11 +132,15 @@ public class DeviceProvisioner {
         Map<String, List<JsonNode>> byBatch = new LinkedHashMap<>();
         for (JsonNode response : responses) {
             String correlation = response.path("correlationData").asString("");
-            String batch = correlation.contains(":") ? correlation.substring(0, correlation.indexOf(':')) : correlation;
+            String batch =
+                    correlation.contains(":")
+                            ? correlation.substring(0, correlation.indexOf(':'))
+                            : correlation;
             byBatch.computeIfAbsent(batch, key -> new ArrayList<>()).add(response);
             String error = response.path("error").asString("");
             if (!error.isEmpty() && !isIgnorable(error)) {
-                log.warn("El broker rechazó «{}»: {}", response.path("command").asString(""), error);
+                log.warn(
+                        "El broker rechazó «{}»: {}", response.path("command").asString(""), error);
             }
         }
         byBatch.forEach((batch, list) -> {
@@ -143,7 +155,8 @@ public class DeviceProvisioner {
         Map<String, Object> create = command("createClient", "username", cropId);
         create.put("password", key);
         create.put("roles", List.of(Map.of("rolename", DEVICE_ROLE)));
-        // Si el cliente ya existe, createClient falla sin efectos y setClientPassword deja la clave vigente.
+        // Si el cliente ya existe, createClient falla sin efectos y setClientPassword deja la clave
+        // vigente.
         Map<String, Object> password = command("setClientPassword", "username", cropId);
         password.put("password", key);
         return List.of(create, password);

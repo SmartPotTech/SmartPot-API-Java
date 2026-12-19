@@ -1,5 +1,9 @@
 package app.smartpot.api.channels.telegram;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import app.smartpot.api.channels.model.entity.ChannelLink;
 import app.smartpot.api.channels.model.entity.ChannelType;
 import app.smartpot.api.channels.service.ChannelMessage;
@@ -10,16 +14,13 @@ import app.smartpot.api.crops.model.entity.CropHealth;
 import app.smartpot.api.crops.model.entity.Device;
 import app.smartpot.api.crops.service.CropService;
 import app.smartpot.api.notifications.model.entity.NotificationType;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 class TelegramBotTest {
 
@@ -29,11 +30,17 @@ class TelegramBotTest {
     private final CropChannelService cropChannelService = mock(CropChannelService.class);
     private final CropService cropService = mock(CropService.class);
     private final TelegramClient client = mock(TelegramClient.class);
-    private final TelegramBot bot = new TelegramBot(channelService, cropChannelService, cropService, client);
+    private final TelegramBot bot =
+            new TelegramBot(channelService, cropChannelService, cropService, client);
 
     private static TelegramUpdate message(String text, String chatType) {
-        return new TelegramUpdate(1, new TelegramUpdate.Message(10, new TelegramUpdate.Chat(555, chatType, "sebas",
-                "Sebastián"), new TelegramUpdate.User(555, "Sebastián", "sebas"), text));
+        return new TelegramUpdate(
+                1,
+                new TelegramUpdate.Message(
+                        10,
+                        new TelegramUpdate.Chat(555, chatType, "sebas", "Sebastián"),
+                        new TelegramUpdate.User(555, "Sebastián", "sebas"),
+                        text));
     }
 
     private String reply() {
@@ -54,7 +61,8 @@ class TelegramBotTest {
 
     @Test
     void expiredCodesAskForANewLink() {
-        when(channelService.completeLink(ChannelType.TELEGRAM, "viejo", "555", "@sebas")).thenReturn(Optional.empty());
+        when(channelService.completeLink(ChannelType.TELEGRAM, "viejo", "555", "@sebas"))
+                .thenReturn(Optional.empty());
         bot.handle(message("/start viejo", "private"));
         assertThat(reply()).contains("expiró");
     }
@@ -63,19 +71,26 @@ class TelegramBotTest {
     void statusSummarizesTheCropsOfTheLinkedAccount() {
         when(channelService.findByAddress(ChannelType.TELEGRAM, "555"))
                 .thenReturn(Optional.of(ChannelLink.builder().userId(USER).build()));
-        Crop crop = Crop.builder().name("Lechugas <balcón>").automationEnabled(true)
-                .device(Device.builder().online(true).build())
-                .health(new CropHealth(82.4, "GOOD", "Saludable", Instant.now())).build();
+        Crop crop =
+                Crop.builder()
+                        .name("Lechugas <balcón>")
+                        .automationEnabled(true)
+                        .device(Device.builder().online(true).build())
+                        .health(new CropHealth(82.4, "GOOD", "Saludable", Instant.now()))
+                        .build();
         when(cropService.list(USER)).thenReturn(List.of(crop));
 
         bot.handle(message("/estado", "private"));
 
-        assertThat(reply()).contains("Lechugas &lt;balcón&gt;", "en línea", "Saludable (82/100)", "automático");
+        assertThat(reply())
+                .contains(
+                        "Lechugas &lt;balcón&gt;", "en línea", "Saludable (82/100)", "automático");
     }
 
     @Test
     void unlinkedChatsDoNotSeeAnyData() {
-        when(channelService.findByAddress(ChannelType.TELEGRAM, "555")).thenReturn(Optional.empty());
+        when(channelService.findByAddress(ChannelType.TELEGRAM, "555"))
+                .thenReturn(Optional.empty());
         bot.handle(message("/estado", "private"));
         assertThat(reply()).isEqualTo(TelegramBot.NOT_LINKED);
         verify(cropService, never()).list(USER);
@@ -94,7 +109,8 @@ class TelegramBotTest {
 
     @Test
     void statusListsTheCropsSharedWithTheChat() {
-        when(channelService.findByAddress(ChannelType.TELEGRAM, "555")).thenReturn(Optional.empty());
+        when(channelService.findByAddress(ChannelType.TELEGRAM, "555"))
+                .thenReturn(Optional.empty());
         when(cropChannelService.sharedWith(ChannelType.TELEGRAM, "555"))
                 .thenReturn(List.of(Crop.builder().name("Tomates de Ana").build()));
 
@@ -116,14 +132,19 @@ class TelegramBotTest {
     @Test
     void groupsAreNotServed() {
         bot.handle(message("/start codigo123", "group"));
-        verify(channelService, never()).completeLink(eq(ChannelType.TELEGRAM), eq("codigo123"), eq("555"),
-                eq("@sebas"));
+        verify(channelService, never())
+                .completeLink(eq(ChannelType.TELEGRAM), eq("codigo123"), eq("555"), eq("@sebas"));
     }
 
     @Test
     void notificationsAreEscapedForTelegramHtml() {
-        String text = TelegramChannel.format(new ChannelMessage(NotificationType.ALERT, "Atención en <Tomates>",
-                "pH & nutrientes", null));
+        String text =
+                TelegramChannel.format(
+                        new ChannelMessage(
+                                NotificationType.ALERT,
+                                "Atención en <Tomates>",
+                                "pH & nutrientes",
+                                null));
         assertThat(text).isEqualTo("⚠️ <b>Atención en &lt;Tomates&gt;</b>\npH &amp; nutrientes");
     }
 }

@@ -4,7 +4,9 @@ import app.smartpot.api.commands.service.CommandService;
 import app.smartpot.api.crops.service.CropService;
 import app.smartpot.api.mqtt.model.MqttMessageEvent;
 import app.smartpot.api.readings.service.ReadingService;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -23,8 +25,13 @@ public class MqttMessageHandler {
     private final CropService cropService;
     private final DeviceProvisioner provisioner;
 
-    public MqttMessageHandler(MqttTopicResolver topics, TelemetryParser parser, ReadingService readingService,
-                              CommandService commandService, CropService cropService, DeviceProvisioner provisioner) {
+    public MqttMessageHandler(
+            MqttTopicResolver topics,
+            TelemetryParser parser,
+            ReadingService readingService,
+            CommandService commandService,
+            CropService cropService,
+            DeviceProvisioner provisioner) {
         this.topics = topics;
         this.parser = parser;
         this.readingService = readingService;
@@ -41,9 +48,10 @@ public class MqttMessageHandler {
                 provisioner.onControlResponse(event.payload());
                 return;
             }
-            topics.parse(topic).ifPresentOrElse(
-                    parsed -> route(parsed, event.payload()),
-                    () -> log.debug("Tópico ignorado: {}", topic));
+            topics.parse(topic)
+                    .ifPresentOrElse(
+                            parsed -> route(parsed, event.payload()),
+                            () -> log.debug("Tópico ignorado: {}", topic));
         } catch (RuntimeException ex) {
             log.warn("Mensaje descartado de {}: {}", topic, ex.getMessage());
         }
@@ -51,9 +59,14 @@ public class MqttMessageHandler {
 
     private void route(MqttTopicResolver.ParsedTopic parsed, String payload) {
         switch (parsed.kind()) {
-            case TELEMETRY -> readingService.recordFromDevice(parsed.cropId(), parser.parseTelemetry(payload));
-            case COMMAND_ACK -> commandService.acknowledge(parsed.cropId(), parser.parseAck(payload));
-            case STATUS -> cropService.updateDeviceStatus(parsed.cropId(), "online".equalsIgnoreCase(payload.trim()));
+            case TELEMETRY ->
+                    readingService.recordFromDevice(
+                            parsed.cropId(), parser.parseTelemetry(payload));
+            case COMMAND_ACK ->
+                    commandService.acknowledge(parsed.cropId(), parser.parseAck(payload));
+            case STATUS ->
+                    cropService.updateDeviceStatus(
+                            parsed.cropId(), "online".equalsIgnoreCase(payload.trim()));
         }
     }
 }

@@ -14,6 +14,7 @@ import app.smartpot.api.crops.service.CropWeatherService;
 import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.readings.model.entity.Reading;
 import app.smartpot.api.readings.service.ReadingService;
+
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -26,9 +27,11 @@ import java.util.List;
 public class InsightService {
 
     /**
-     * Cuántas lecturas se revisan por cada punto enviado: el historial abarca más tiempo sin crecer.
+     * Cuántas lecturas se revisan por cada punto enviado: el historial abarca más tiempo sin
+     * crecer.
      */
     static final int HISTORY_WINDOW_FACTOR = 8;
+
     private final AiClient aiClient;
     private final CropService cropService;
     private final ReadingService readingService;
@@ -38,9 +41,14 @@ public class InsightService {
     private final int historySize;
     private final ZoneId timezone;
 
-    public InsightService(AiClient aiClient, CropService cropService, ReadingService readingService,
-                          ActuatorService actuatorService, CropWeatherService weatherService, Clock clock,
-                          AiProperties properties) {
+    public InsightService(
+            AiClient aiClient,
+            CropService cropService,
+            ReadingService readingService,
+            ActuatorService actuatorService,
+            CropWeatherService weatherService,
+            Clock clock,
+            AiProperties properties) {
         this.aiClient = aiClient;
         this.cropService = cropService;
         this.readingService = readingService;
@@ -55,13 +63,15 @@ public class InsightService {
         if (placement == null || (placement.setting() == null && placement.exposure() == null)) {
             return null;
         }
-        return new InsightRequest.Place(placement.setting() == null ? null : placement.setting().name(),
+        return new InsightRequest.Place(
+                placement.setting() == null ? null : placement.setting().name(),
                 placement.exposure() == null ? null : placement.exposure().name());
     }
 
     /**
-     * Toma hasta {@code size} lecturas repartidas en todo el periodo, incluidas la primera y la última,
-     * para que el pronóstico vea la tendencia de varias horas y no solo los últimos minutos.
+     * Toma hasta {@code size} lecturas repartidas en todo el periodo, incluidas la primera y la
+     * última, para que el pronóstico vea la tendencia de varias horas y no solo los últimos
+     * minutos.
      */
     static <T> List<T> sample(List<T> items, int size) {
         if (items.size() <= size || size < 2) {
@@ -76,37 +86,61 @@ public class InsightService {
 
     public InsightResponse forOwner(String ownerId, String cropId) {
         Crop crop = cropService.getOwned(ownerId, cropId);
-        Reading latest = readingService.latest(cropId)
-                .orElseThrow(() -> ApiException.notFound("Aún no hay lecturas para analizar en este cultivo"));
+        Reading latest =
+                readingService
+                        .latest(cropId)
+                        .orElseThrow(() ->
+                                ApiException.notFound(
+                                        "Aún no hay lecturas para analizar en este cultivo"));
         return evaluate(crop, latest);
     }
 
-    /**
-     * Consulta al servicio de IA y guarda el índice de salud en el cultivo.
-     */
+    /** Consulta al servicio de IA y guarda el índice de salud en el cultivo. */
     public InsightResponse evaluate(Crop crop, Reading latest) {
-        List<Reading> window = readingService.recent(crop.getId(), historySize * HISTORY_WINDOW_FACTOR).reversed();
-        List<HistoryPoint> history = sample(window, historySize).stream().map(HistoryPoint::of).toList();
-        List<String> actuators = actuatorService.listForCrop(crop.getId()).stream()
-                .map(Actuator::getType)
-                .map(Enum::name)
-                .toList();
+        List<Reading> window =
+                readingService.recent(crop.getId(), historySize * HISTORY_WINDOW_FACTOR).reversed();
+        List<HistoryPoint> history =
+                sample(window, historySize).stream().map(HistoryPoint::of).toList();
+        List<String> actuators =
+                actuatorService.listForCrop(crop.getId()).stream()
+                        .map(Actuator::getType)
+                        .map(Enum::name)
+                        .toList();
         Instant now = clock.instant();
         Instant measuredAt = latest.getMeasuredAt() != null ? latest.getMeasuredAt() : now;
-        InsightRequest request = new InsightRequest(crop.getType().name(), latest.getMeasures(), history, actuators,
-                measuredAt.atZone(timezone).getHour(), place(crop.getPlacement()), outside(crop));
+        InsightRequest request =
+                new InsightRequest(
+                        crop.getType().name(),
+                        latest.getMeasures(),
+                        history,
+                        actuators,
+                        measuredAt.atZone(timezone).getHour(),
+                        place(crop.getPlacement()),
+                        outside(crop));
         InsightResponse response = aiClient.insights(request).withEvaluatedAt(now);
         if (response.health() != null) {
-            cropService.updateHealth(crop.getId(), new CropHealth(response.health().index(),
-                    response.health().level(), response.health().label(), now));
+            cropService.updateHealth(
+                    crop.getId(),
+                    new CropHealth(
+                            response.health().index(),
+                            response.health().level(),
+                            response.health().label(),
+                            now));
         }
         return response;
     }
 
     private InsightRequest.Outside outside(Crop crop) {
-        return weatherService.current(crop)
-                .map(w -> new InsightRequest.Outside(w.temperature(), w.humidity(), w.precipitation(), w.radiation(),
-                        w.isDay(), w.condition()))
+        return weatherService
+                .current(crop)
+                .map(w ->
+                        new InsightRequest.Outside(
+                                w.temperature(),
+                                w.humidity(),
+                                w.precipitation(),
+                                w.radiation(),
+                                w.isDay(),
+                                w.condition()))
                 .orElse(null);
     }
 }

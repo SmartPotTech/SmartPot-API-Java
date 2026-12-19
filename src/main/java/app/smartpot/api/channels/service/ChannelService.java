@@ -11,7 +11,9 @@ import app.smartpot.api.channels.repository.ChannelLinkRepository;
 import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.exception.ObjectIds;
 import app.smartpot.api.notifications.model.entity.NotificationType;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -22,8 +24,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Vínculos de cada cuenta con los canales externos. El vínculo se completa desde el propio canal con un
- * código de un solo uso que vence en 10 minutos: así se demuestra que la conversación es de quien lo pidió.
+ * Vínculos de cada cuenta con los canales externos. El vínculo se completa desde el propio canal
+ * con un código de un solo uso que vence en 10 minutos: así se demuestra que la conversación es de
+ * quien lo pidió.
  */
 @Slf4j
 @Service
@@ -41,10 +44,15 @@ public class ChannelService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public ChannelService(ChannelLinkRepository repository, List<NotificationChannel> channels, CacheStore cacheStore,
-                          Clock clock) {
+    public ChannelService(
+            ChannelLinkRepository repository,
+            List<NotificationChannel> channels,
+            CacheStore cacheStore,
+            Clock clock) {
         this.repository = repository;
-        this.channels = channels.stream().collect(Collectors.toMap(NotificationChannel::type, Function.identity()));
+        this.channels =
+                channels.stream()
+                        .collect(Collectors.toMap(NotificationChannel::type, Function.identity()));
         this.cacheStore = cacheStore;
         this.clock = clock;
     }
@@ -58,17 +66,24 @@ public class ChannelService {
     }
 
     public List<ChannelOptionResponse> overview(String userId) {
-        Map<ChannelType, ChannelLink> links = repository.findByUserId(userId).stream()
-                .collect(Collectors.toMap(ChannelLink::getType, Function.identity()));
-        return Arrays.stream(ChannelType.values()).map(type -> {
-            NotificationChannel channel = channels.get(type);
-            boolean available = channel != null && channel.isAvailable();
-            ChannelLink link = links.get(type);
-            return new ChannelOptionResponse(type, NAMES.getOrDefault(type, type.name()),
-                    channel == null ? null : channel.description(), available, available ? channel.handle() : null,
-                    available || channel == null ? List.of() : channel.requirements(),
-                    link == null ? null : ChannelLinkResponse.of(link));
-        }).toList();
+        Map<ChannelType, ChannelLink> links =
+                repository.findByUserId(userId).stream()
+                        .collect(Collectors.toMap(ChannelLink::getType, Function.identity()));
+        return Arrays.stream(ChannelType.values())
+                .map(type -> {
+                    NotificationChannel channel = channels.get(type);
+                    boolean available = channel != null && channel.isAvailable();
+                    ChannelLink link = links.get(type);
+                    return new ChannelOptionResponse(
+                            type,
+                            NAMES.getOrDefault(type, type.name()),
+                            channel == null ? null : channel.description(),
+                            available,
+                            available ? channel.handle() : null,
+                            available || channel == null ? List.of() : channel.requirements(),
+                            link == null ? null : ChannelLinkResponse.of(link));
+                })
+                .toList();
     }
 
     public LinkCodeResponse createLinkCode(String userId, ChannelType type) {
@@ -77,14 +92,16 @@ public class ChannelService {
         random.nextBytes(bytes);
         String code = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         cacheStore.put(codeKey(type, code), userId, CODE_TTL);
-        return new LinkCodeResponse(type, code, channel.linkUrl(code), clock.instant().plus(CODE_TTL));
+        return new LinkCodeResponse(
+                type, code, channel.linkUrl(code), clock.instant().plus(CODE_TTL));
     }
 
     /**
-     * Completa el vínculo desde el canal. Si la dirección estaba vinculada a otra cuenta, pasa a la nueva;
-     * si la cuenta ya tenía otra dirección en ese canal, se reemplaza.
+     * Completa el vínculo desde el canal. Si la dirección estaba vinculada a otra cuenta, pasa a la
+     * nueva; si la cuenta ya tenía otra dirección en ese canal, se reemplaza.
      */
-    public Optional<ChannelLink> completeLink(ChannelType type, String code, String address, String displayName) {
+    public Optional<ChannelLink> completeLink(
+            ChannelType type, String code, String address, String displayName) {
         if (code == null || code.isBlank() || code.length() > 64) {
             return Optional.empty();
         }
@@ -92,14 +109,19 @@ public class ChannelService {
         if (userId.isEmpty()) {
             return Optional.empty();
         }
-        repository.findByTypeAndAddress(type, address)
+        repository
+                .findByTypeAndAddress(type, address)
                 .filter(existing -> !existing.getUserId().equals(userId.get()))
                 .ifPresent(repository::delete);
-        ChannelLink link = repository.findByUserIdAndType(userId.get(), type).orElseGet(() -> ChannelLink.builder()
-                .userId(userId.get())
-                .type(type)
-                .events(EnumSet.copyOf(DEFAULT_EVENTS))
-                .build());
+        ChannelLink link =
+                repository
+                        .findByUserIdAndType(userId.get(), type)
+                        .orElseGet(() ->
+                                ChannelLink.builder()
+                                        .userId(userId.get())
+                                        .type(type)
+                                        .events(EnumSet.copyOf(DEFAULT_EVENTS))
+                                        .build());
         link.setAddress(address);
         link.setDisplayName(displayName);
         link.setEnabled(true);
@@ -113,7 +135,8 @@ public class ChannelService {
         return repository.findByTypeAndAddress(type, address);
     }
 
-    public ChannelLinkResponse update(String userId, String linkId, ChannelLinkUpdateRequest request) {
+    public ChannelLinkResponse update(
+            String userId, String linkId, ChannelLinkUpdateRequest request) {
         ChannelLink link = find(userId, linkId);
         if (request.enabled() != null) {
             link.setEnabled(request.enabled());
@@ -122,8 +145,10 @@ public class ChannelService {
             }
         }
         if (request.events() != null) {
-            link.setEvents(request.events().isEmpty() ? EnumSet.noneOf(NotificationType.class)
-                    : EnumSet.copyOf(request.events()));
+            link.setEvents(
+                    request.events().isEmpty()
+                            ? EnumSet.noneOf(NotificationType.class)
+                            : EnumSet.copyOf(request.events()));
         }
         return ChannelLinkResponse.of(repository.save(link));
     }
@@ -132,11 +157,18 @@ public class ChannelService {
         ChannelLink link = find(userId, linkId);
         NotificationChannel channel = available(link.getType());
         try {
-            channel.send(link.getAddress(), new ChannelMessage(NotificationType.INFO, "Prueba de SmartPot",
-                    "Así te llegarán las alertas de tus cultivos. Puedes elegir cuáles recibir en tu perfil.", null));
+            channel.send(
+                    link.getAddress(),
+                    new ChannelMessage(
+                            NotificationType.INFO,
+                            "Prueba de SmartPot",
+                            "Así te llegarán las alertas de tus cultivos. Puedes elegir cuáles"
+                                + " recibir en tu perfil.",
+                            null));
             delivered(link);
         } catch (ChannelDeliveryException ex) {
-            throw ApiException.badRequest("No se pudo enviar el mensaje de prueba: " + ex.getMessage());
+            throw ApiException.badRequest(
+                    "No se pudo enviar el mensaje de prueba: " + ex.getMessage());
         }
     }
 
@@ -166,16 +198,15 @@ public class ChannelService {
         return channels.get(type);
     }
 
-    /**
-     * El canal existe y el servidor lo tiene configurado.
-     */
+    /** El canal existe y el servidor lo tiene configurado. */
     public Optional<NotificationChannel> available(ChannelType type, boolean required) {
         NotificationChannel channel = channels.get(type);
         if (channel != null && channel.isAvailable()) {
             return Optional.of(channel);
         }
         if (required) {
-            throw ApiException.unavailable("El canal " + nameOf(type) + " no está configurado en este servidor");
+            throw ApiException.unavailable(
+                    "El canal " + nameOf(type) + " no está configurado en este servidor");
         }
         return Optional.empty();
     }
@@ -187,13 +218,17 @@ public class ChannelService {
     }
 
     /**
-     * Tras varios fallos seguidos, o si el canal dice que el destino ya no existe, el vínculo se pausa.
+     * Tras varios fallos seguidos, o si el canal dice que el destino ya no existe, el vínculo se
+     * pausa.
      */
     public void failed(ChannelLink link, boolean permanent) {
         link.setFailures(link.getFailures() + 1);
         if (permanent || link.getFailures() >= 5) {
             link.setEnabled(false);
-            log.info("Canal {} pausado para la cuenta {} tras {} fallos", link.getType(), link.getUserId(),
+            log.info(
+                    "Canal {} pausado para la cuenta {} tras {} fallos",
+                    link.getType(),
+                    link.getUserId(),
                     link.getFailures());
         }
         repository.save(link);
@@ -205,6 +240,8 @@ public class ChannelService {
 
     private ChannelLink find(String userId, String linkId) {
         ObjectIds.require(linkId, NOT_FOUND);
-        return repository.findByIdAndUserId(linkId, userId).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+        return repository
+                .findByIdAndUserId(linkId, userId)
+                .orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 }

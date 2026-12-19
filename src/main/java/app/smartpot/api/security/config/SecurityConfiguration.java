@@ -5,7 +5,9 @@ import app.smartpot.api.config.SmartPotProperties;
 import app.smartpot.api.security.config.filters.RateLimitingFilter;
 import app.smartpot.api.security.config.headers.CorsConfig;
 import app.smartpot.api.security.service.JwtService;
+
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,82 +27,122 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfiguration {
 
     static final String[] PUBLIC_POST = {
-            "/api/v1/auth/register",
-            "/api/v1/auth/login",
-            "/api/v1/auth/password/forgot",
-            "/api/v1/auth/password/reset",
-            // Telegram firma cada llamada con el secreto del webhook; el controlador lo valida.
-            "/api/v1/channels/telegram/webhook"
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/auth/password/forgot",
+        "/api/v1/auth/password/reset",
+        // Telegram firma cada llamada con el secreto del webhook; el controlador lo valida.
+        "/api/v1/channels/telegram/webhook"
     };
 
     static final String[] PUBLIC_GET = {
-            "/health",
-            "/api/v1/crop-profiles",
-            "/docs", "/docs/**", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"
+        "/health",
+        "/api/v1/crop-profiles",
+        "/docs",
+        "/docs/**",
+        "/swagger-ui/**",
+        "/v3/api-docs",
+        "/v3/api-docs/**"
     };
 
     private static SecretKey secretKey(SmartPotProperties properties) {
         byte[] secret = properties.security().jwtSecret().getBytes(StandardCharsets.UTF_8);
         if (secret.length < 32) {
-            throw new IllegalStateException("SMARTPOT_JWT_SECRET debe tener al menos 32 caracteres");
+            throw new IllegalStateException(
+                    "SMARTPOT_JWT_SECRET debe tener al menos 32 caracteres");
         }
         return new SecretKeySpec(secret, "HmacSHA256");
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfig corsConfig, CacheStore cacheStore,
-                                                   JsonErrorWriter errorWriter, Clock clock,
-                                                   SmartPotProperties properties) throws Exception {
-        RateLimitingFilter rateLimitingFilter = new RateLimitingFilter(cacheStore, errorWriter, clock, properties);
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            CorsConfig corsConfig,
+            CacheStore cacheStore,
+            JsonErrorWriter errorWriter,
+            Clock clock,
+            SmartPotProperties properties)
+            throws Exception {
+        RateLimitingFilter rateLimitingFilter =
+                new RateLimitingFilter(cacheStore, errorWriter, clock, properties);
 
         return http
-                // Sin CSRF a propósito: la API es sin estado y solo acepta el JWT en la cabecera Authorization; no usa
-                // cookies de sesión ni CORS con credenciales, así que un sitio ajeno no puede hacer que el navegador
-                // envíe la credencial por su cuenta. Si algún día la sesión pasa a una cookie, hay que activarlo.
+                // Sin CSRF a propósito: la API es sin estado y solo acepta el JWT en la cabecera
+                // Authorization; no usa
+                // cookies de sesión ni CORS con credenciales, así que un sitio ajeno no puede hacer
+                // que el navegador
+                // envíe la credencial por su cuenta. Si algún día la sesión pasa a una cookie, hay
+                // que activarlo.
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfig))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
-                        .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                        .authenticationEntryPoint((request, response, ex) -> errorWriter.write(request, response,
-                                HttpStatus.UNAUTHORIZED, "Tu sesión no es válida o expiró. Inicia sesión de nuevo")))
-                .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint((request, response, ex) -> errorWriter.write(request, response,
-                                HttpStatus.UNAUTHORIZED, "Inicia sesión para continuar"))
-                        .accessDeniedHandler((request, response, ex) -> errorWriter.write(request, response,
-                                HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta acción")))
-                .headers(headers -> headers
-                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
-                        .frameOptions(frame -> frame.deny()))
+                .sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth ->
+                        auth.requestMatchers(HttpMethod.OPTIONS, "/**")
+                                .permitAll()
+                                .requestMatchers(HttpMethod.POST, PUBLIC_POST)
+                                .permitAll()
+                                .requestMatchers(HttpMethod.GET, PUBLIC_GET)
+                                .permitAll()
+                                .anyRequest()
+                                .authenticated())
+                .oauth2ResourceServer(oauth ->
+                        oauth.jwt(jwt ->
+                                        jwt.jwtAuthenticationConverter(
+                                                jwtAuthenticationConverter()))
+                                .authenticationEntryPoint((request, response, ex) ->
+                                        errorWriter.write(
+                                                request,
+                                                response,
+                                                HttpStatus.UNAUTHORIZED,
+                                                "Tu sesión no es válida o expiró. Inicia sesión de"
+                                                    + " nuevo")))
+                .exceptionHandling(handling ->
+                        handling.authenticationEntryPoint((request, response, ex) ->
+                                        errorWriter.write(
+                                                request,
+                                                response,
+                                                HttpStatus.UNAUTHORIZED,
+                                                "Inicia sesión para continuar"))
+                                .accessDeniedHandler((request, response, ex) ->
+                                        errorWriter.write(
+                                                request,
+                                                response,
+                                                HttpStatus.FORBIDDEN,
+                                                "No tienes permiso para realizar esta acción")))
+                .headers(headers ->
+                        headers.referrerPolicy(referrer ->
+                                        referrer.policy(
+                                                ReferrerPolicyHeaderWriter.ReferrerPolicy
+                                                        .NO_REFERRER))
+                                .frameOptions(frame -> frame.deny()))
                 .addFilterBefore(rateLimitingFilter, BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
     @Bean
     public JwtDecoder jwtDecoder(SmartPotProperties properties) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                new JwtTimestampValidator(), new JwtIssuerValidator(JwtService.ISSUER)));
+        NimbusJwtDecoder decoder =
+                NimbusJwtDecoder.withSecretKey(secretKey(properties))
+                        .macAlgorithm(MacAlgorithm.HS256)
+                        .build();
+        decoder.setJwtValidator(
+                new DelegatingOAuth2TokenValidator<>(
+                        new JwtTimestampValidator(), new JwtIssuerValidator(JwtService.ISSUER)));
         return decoder;
     }
 

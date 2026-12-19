@@ -2,13 +2,10 @@ package app.smartpot.api.readings.validator;
 
 import app.smartpot.api.readings.model.entity.Measures;
 
-/**
- * Rangos físicos admitidos. Un valor fuera de rango suele ser un sensor dañado o mal calibrado.
- */
+/** Rangos físicos admitidos. Un valor fuera de rango suele ser un sensor dañado o mal calibrado. */
 public final class MeasureRanges {
 
-    private MeasureRanges() {
-    }
+    private MeasureRanges() {}
 
     public static void validate(Measures measures) {
         if (measures == null || measures.isEmpty()) {
@@ -28,8 +25,15 @@ public final class MeasureRanges {
             return;
         }
         if (value.isNaN() || value.isInfinite() || value < min || value > max) {
-            throw new IllegalArgumentException("El valor de " + name + " (" + value + ") está fuera del rango "
-                    + min + " a " + max);
+            throw new IllegalArgumentException(
+                    "El valor de "
+                            + name
+                            + " ("
+                            + value
+                            + ") está fuera del rango "
+                            + min
+                            + " a "
+                            + max);
         }
     }
 }

@@ -4,8 +4,7 @@ import org.bson.types.ObjectId;
 
 public final class ObjectIds {
 
-    private ObjectIds() {
-    }
+    private ObjectIds() {}
 
     public static String require(String id, String notFoundMessage) {
         if (id == null || !ObjectId.isValid(id)) {

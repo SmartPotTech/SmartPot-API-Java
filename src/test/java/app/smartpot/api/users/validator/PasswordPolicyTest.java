@@ -1,11 +1,12 @@
 package app.smartpot.api.users.validator;
 
-import app.smartpot.api.exception.ApiException;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.smartpot.api.exception.ApiException;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PasswordPolicyTest {
 
@@ -18,7 +19,8 @@ class PasswordPolicyTest {
     @ParameterizedTest
     @ValueSource(strings = {"corta1A", "sinmayuscula1", "SINMINUSCULA1", "SinNumeros", ""})
     void rejectsWeakPasswords(String password) {
-        assertThatThrownBy(() -> PasswordPolicy.validate(password)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> PasswordPolicy.validate(password))
+                .isInstanceOf(ApiException.class);
     }
 
     @ParameterizedTest

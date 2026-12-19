@@ -1,12 +1,14 @@
 package app.smartpot.api.mqtt.service;
 
-import app.smartpot.api.mqtt.model.CommandAckMessage;
-import app.smartpot.api.readings.model.entity.Measures;
-import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.smartpot.api.mqtt.model.CommandAckMessage;
+import app.smartpot.api.readings.model.entity.Measures;
+
+import org.junit.jupiter.api.Test;
+
+import tools.jackson.databind.json.JsonMapper;
 
 class TelemetryParserTest {
 
@@ -14,8 +16,9 @@ class TelemetryParserTest {
 
     @Test
     void readsNumbersAndNumericStrings() {
-        Measures measures = parser.parseTelemetry(
-                "{\"temperature\":24.5,\"humidity\":\"61\",\"ph\":6.2,\"tds\":820,\"extra\":true}");
+        Measures measures =
+                parser.parseTelemetry(
+                        "{\"temperature\":24.5,\"humidity\":\"61\",\"ph\":6.2,\"tds\":820,\"extra\":true}");
 
         assertThat(measures.getTemperature()).isEqualTo(24.5);
         assertThat(measures.getHumidity()).isEqualTo(61.0);
@@ -33,16 +36,21 @@ class TelemetryParserTest {
 
     @Test
     void rejectsInvalidPayloads() {
-        assertThatThrownBy(() -> parser.parseTelemetry("no es json")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> parser.parseTelemetry("[1,2]")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> parser.parseTelemetry("{}")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> parser.parseTelemetry("no es json"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> parser.parseTelemetry("[1,2]"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> parser.parseTelemetry("{}"))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> parser.parseTelemetry("{\"temperature\":\"caliente\"}"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void readsCommandAcknowledgements() {
-        CommandAckMessage ack = parser.parseAck("{\"id\":\"abc\",\"status\":\"executed\",\"message\":\"Bomba encendida\"}");
+        CommandAckMessage ack =
+                parser.parseAck(
+                        "{\"id\":\"abc\",\"status\":\"executed\",\"message\":\"Bomba encendida\"}");
 
         assertThat(ack.id()).isEqualTo("abc");
         assertThat(ack.executed()).isTrue();

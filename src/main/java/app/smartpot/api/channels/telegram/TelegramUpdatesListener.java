@@ -1,7 +1,9 @@
 package app.smartpot.api.channels.telegram;
 
 import app.smartpot.api.channels.config.TelegramProperties;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -11,8 +13,8 @@ import java.util.List;
 
 /**
  * Recibe los mensajes del bot. En modo «webhook» registra la URL pública y Telegram los envía a
- * {@link TelegramWebhookController}; en modo «polling» (local y demo, sin dirección pública) los consulta con
- * sondeo largo en un hilo virtual. Con varias réplicas de la API se usa webhook.
+ * {@link TelegramWebhookController}; en modo «polling» (local y demo, sin dirección pública) los
+ * consulta con sondeo largo en un hilo virtual. Con varias réplicas de la API se usa webhook.
  */
 @Slf4j
 @Component
@@ -26,7 +28,8 @@ public class TelegramUpdatesListener implements SmartLifecycle {
     private volatile boolean running;
     private Thread poller;
 
-    public TelegramUpdatesListener(TelegramProperties properties, TelegramClient client, TelegramBot bot) {
+    public TelegramUpdatesListener(
+            TelegramProperties properties, TelegramClient client, TelegramBot bot) {
         this.properties = properties;
         this.client = client;
         this.bot = bot;
@@ -72,7 +75,10 @@ public class TelegramUpdatesListener implements SmartLifecycle {
                 if (!sleep(backoff)) {
                     return;
                 }
-                backoff = backoff.multipliedBy(2).compareTo(MAX_BACKOFF) > 0 ? MAX_BACKOFF : backoff.multipliedBy(2);
+                backoff =
+                        backoff.multipliedBy(2).compareTo(MAX_BACKOFF) > 0
+                                ? MAX_BACKOFF
+                                : backoff.multipliedBy(2);
             }
         }
     }

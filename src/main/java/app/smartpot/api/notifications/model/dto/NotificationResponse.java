@@ -9,6 +9,4 @@ public record NotificationResponse(
         String title,
         String message,
         boolean read,
-        Instant createdAt
-) {
-}
+        Instant createdAt) {}

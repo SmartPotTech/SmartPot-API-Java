@@ -1,10 +1,12 @@
 package app.smartpot.api.commands.model.entity;
 
 import app.smartpot.api.actuators.model.entity.ActuatorType;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -23,8 +25,7 @@ import java.time.Instant;
 @CompoundIndex(name = "status_sent", def = "{'status': 1, 'sentAt': 1}")
 public class Command {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String cropId;

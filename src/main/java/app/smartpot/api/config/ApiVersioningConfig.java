@@ -1,6 +1,7 @@
 package app.smartpot.api.config;
 
 import app.smartpot.api.health.HealthController;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
@@ -16,8 +17,11 @@ public class ApiVersioningConfig implements WebMvcConfigurer {
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.addPathPrefix(PREFIX, type -> type.getPackageName().startsWith("app.smartpot.api")
-                && type.isAnnotationPresent(RestController.class)
-                && !HealthController.class.equals(type));
+        configurer.addPathPrefix(
+                PREFIX,
+                type ->
+                        type.getPackageName().startsWith("app.smartpot.api")
+                                && type.isAnnotationPresent(RestController.class)
+                                && !HealthController.class.equals(type));
     }
 }

@@ -3,7 +3,9 @@ package app.smartpot.api.mqtt.service;
 import app.smartpot.api.mqtt.model.CommandAckMessage;
 import app.smartpot.api.readings.model.entity.Measures;
 import app.smartpot.api.readings.validator.MeasureRanges;
+
 import org.springframework.stereotype.Component;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,19 +40,21 @@ public class TelemetryParser {
     }
 
     /**
-     * Lee la telemetría del dispositivo. Acepta números o textos numéricos e ignora campos desconocidos.
+     * Lee la telemetría del dispositivo. Acepta números o textos numéricos e ignora campos
+     * desconocidos.
      */
     public Measures parseTelemetry(String payload) {
         JsonNode root = readObject(payload);
-        Measures measures = Measures.builder()
-                .temperature(number(root, "temperature"))
-                .humidity(number(root, "humidity"))
-                .brightness(number(root, "brightness"))
-                .ph(number(root, "ph"))
-                .tds(number(root, "tds"))
-                .atmosphere(number(root, "atmosphere"))
-                .soilMoisture(number(root, "soilMoisture"))
-                .build();
+        Measures measures =
+                Measures.builder()
+                        .temperature(number(root, "temperature"))
+                        .humidity(number(root, "humidity"))
+                        .brightness(number(root, "brightness"))
+                        .ph(number(root, "ph"))
+                        .tds(number(root, "tds"))
+                        .atmosphere(number(root, "atmosphere"))
+                        .soilMoisture(number(root, "soilMoisture"))
+                        .build();
         MeasureRanges.validate(measures);
         return measures;
     }
@@ -61,7 +65,8 @@ public class TelemetryParser {
         if (!status.equals("EXECUTED") && !status.equals("FAILED")) {
             throw new IllegalArgumentException("Estado de ACK desconocido: " + status);
         }
-        return new CommandAckMessage(root.path("id").asString(""), status, root.path("message").asString(null));
+        return new CommandAckMessage(
+                root.path("id").asString(""), status, root.path("message").asString(null));
     }
 
     private JsonNode readObject(String payload) {

@@ -6,8 +6,10 @@ import app.smartpot.api.readings.model.dto.MeasuresRequest;
 import app.smartpot.api.readings.model.dto.ReadingResponse;
 import app.smartpot.api.readings.model.dto.ReadingSummaryResponse;
 import app.smartpot.api.readings.service.ReadingService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,11 +32,17 @@ public class ReadingController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar lecturas", description = "Orden cronológico; por defecto las últimas 24 horas")
-    public List<ReadingResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable String cropId,
-                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-                                      @RequestParam(required = false) Integer limit) {
+    @Operation(
+            summary = "Listar lecturas",
+            description = "Orden cronológico; por defecto las últimas 24 horas")
+    public List<ReadingResponse> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String cropId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant to,
+            @RequestParam(required = false) Integer limit) {
         return readingService.list(jwt.getSubject(), cropId, from, to, limit).stream()
                 .map(ReadingMapper::toResponse)
                 .toList();
@@ -43,36 +51,59 @@ public class ReadingController {
     @GetMapping("/latest")
     @Operation(summary = "Última lectura")
     public ReadingResponse latest(@AuthenticationPrincipal Jwt jwt, @PathVariable String cropId) {
-        return readingService.latestOwned(jwt.getSubject(), cropId)
+        return readingService
+                .latestOwned(jwt.getSubject(), cropId)
                 .map(ReadingMapper::toResponse)
                 .orElseThrow(() -> ApiException.notFound("El cultivo todavía no tiene lecturas"));
     }
 
     @GetMapping("/summary")
-    @Operation(summary = "Resumen estadístico", description = "Mínimo, promedio y máximo de cada variable")
-    public ReadingSummaryResponse summary(@AuthenticationPrincipal Jwt jwt, @PathVariable String cropId,
-                                          @RequestParam(defaultValue = "24") int hours) {
+    @Operation(
+            summary = "Resumen estadístico",
+            description = "Mínimo, promedio y máximo de cada variable")
+    public ReadingSummaryResponse summary(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String cropId,
+            @RequestParam(defaultValue = "24") int hours) {
         return readingService.summary(jwt.getSubject(), cropId, hours);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
-    @Operation(summary = "Exportar lecturas a CSV", description = "Hasta 50 000 filas del rango pedido")
-    public ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt jwt, @PathVariable String cropId,
-                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
-        byte[] csv = readingService.exportCsv(jwt.getSubject(), cropId, from, to).getBytes(StandardCharsets.UTF_8);
+    @Operation(
+            summary = "Exportar lecturas a CSV",
+            description = "Hasta 50 000 filas del rango pedido")
+    public ResponseEntity<byte[]> export(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String cropId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant to) {
+        byte[] csv =
+                readingService
+                        .exportCsv(jwt.getSubject(), cropId, from, to)
+                        .getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("smartpot-" + cropId + ".csv").build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("smartpot-" + cropId + ".csv")
+                                .build()
+                                .toString())
                 .body(csv);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Registrar una lectura manual", description = "Para dispositivos sin MQTT o pruebas; se prefiere MQTT")
-    public ReadingResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable String cropId,
-                                  @RequestBody MeasuresRequest request) {
-        return ReadingMapper.toResponse(readingService.recordManual(jwt.getSubject(), cropId, request.toMeasures()));
+    @Operation(
+            summary = "Registrar una lectura manual",
+            description = "Para dispositivos sin MQTT o pruebas; se prefiere MQTT")
+    public ReadingResponse create(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String cropId,
+            @RequestBody MeasuresRequest request) {
+        return ReadingMapper.toResponse(
+                readingService.recordManual(jwt.getSubject(), cropId, request.toMeasures()));
     }
 }

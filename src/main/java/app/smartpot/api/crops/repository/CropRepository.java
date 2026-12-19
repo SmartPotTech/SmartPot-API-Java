@@ -1,6 +1,7 @@
 package app.smartpot.api.crops.repository;
 
 import app.smartpot.api.crops.model.entity.Crop;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

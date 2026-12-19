@@ -1,25 +1,20 @@
 package app.smartpot.api.virtualdevices.model.dto;
 
 import app.smartpot.api.virtualdevices.model.entity.VirtualMode;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
-/**
- * Cómo se simula un cultivo virtual; manual y location son opcionales según el modo.
- */
+/** Cómo se simula un cultivo virtual; manual y location son opcionales según el modo. */
 public record VirtualDeviceRequest(
-        @NotNull(message = "Elige el modo de la simulación")
-        VirtualMode mode,
+        @NotNull(message = "Elige el modo de la simulación") VirtualMode mode,
         @Valid ManualValues manual,
         @Valid LocationRequest location,
         @Min(value = 10, message = "El intervalo mínimo es de 10 segundos")
-        @Max(value = 300, message = "El intervalo máximo es de 300 segundos")
-        Integer intervalSeconds
-) {
+                @Max(value = 300, message = "El intervalo máximo es de 300 segundos")
+                Integer intervalSeconds) {
 
-    /**
-     * Medidores del modo manual, en la escala de los sensores del dispositivo.
-     */
+    /** Medidores del modo manual, en la escala de los sensores del dispositivo. */
     public record ManualValues(
             @DecimalMin("-20") @DecimalMax("60") Double temperature,
             @DecimalMin("0") @DecimalMax("100") Double humidity,
@@ -27,14 +22,10 @@ public record VirtualDeviceRequest(
             @DecimalMin("0") @DecimalMax("14") Double ph,
             @DecimalMin("0") @DecimalMax("3000") Double tds,
             @DecimalMin("300") @DecimalMax("1100") Double atmosphere,
-            @DecimalMin("0") @DecimalMax("100") Double soilMoisture
-    ) {
-    }
+            @DecimalMin("0") @DecimalMax("100") Double soilMoisture) {}
 
     public record LocationRequest(
             @NotBlank(message = "Indica el nombre del lugar") @Size(max = 120) String name,
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
-            @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude
-    ) {
-    }
+            @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude) {}
 }

@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -20,8 +21,7 @@ import java.time.Instant;
 @CompoundIndex(name = "owner_created", def = "{'ownerId': 1, 'createdAt': -1}")
 public class Crop {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String ownerId;
@@ -30,9 +30,7 @@ public class Crop {
 
     private CropType type;
 
-    /**
-     * Real o virtual; se fija al crear el cultivo y no cambia.
-     */
+    /** Real o virtual; se fija al crear el cultivo y no cambia. */
     private CropKind kind;
 
     private CropForm form;
@@ -49,9 +47,7 @@ public class Crop {
 
     private Instant updatedAt;
 
-    /**
-     * Los cultivos anteriores a este campo son reales.
-     */
+    /** Los cultivos anteriores a este campo son reales. */
     public boolean isVirtual() {
         return kind == CropKind.VIRTUAL;
     }

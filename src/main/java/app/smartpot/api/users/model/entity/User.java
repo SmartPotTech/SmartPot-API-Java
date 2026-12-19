@@ -1,6 +1,7 @@
 package app.smartpot.api.users.model.entity;
 
 import lombok.*;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -15,8 +16,7 @@ import java.time.Instant;
 @Document(collection = "users")
 public class User {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     private String name;
 

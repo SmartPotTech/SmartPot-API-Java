@@ -1,6 +1,7 @@
 package app.smartpot.api.readings.model.entity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,7 +33,12 @@ public class Measures {
     private Double soilMoisture;
 
     public boolean isEmpty() {
-        return temperature == null && humidity == null && brightness == null && ph == null
-                && tds == null && atmosphere == null && soilMoisture == null;
+        return temperature == null
+                && humidity == null
+                && brightness == null
+                && ph == null
+                && tds == null
+                && atmosphere == null
+                && soilMoisture == null;
     }
 }

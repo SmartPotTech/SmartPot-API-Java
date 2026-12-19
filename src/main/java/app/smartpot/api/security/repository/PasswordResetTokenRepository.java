@@ -1,6 +1,7 @@
 package app.smartpot.api.security.repository;
 
 import app.smartpot.api.security.model.entity.PasswordResetToken;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

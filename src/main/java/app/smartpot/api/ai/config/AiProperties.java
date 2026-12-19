@@ -6,8 +6,8 @@ import java.time.Duration;
 import java.time.ZoneId;
 
 /**
- * Servicio interno de IA (sistema experto, lógica difusa y modelos de ML).
- * La zona horaria define la hora local que usa el asistente para reconocer el descanso nocturno.
+ * Servicio interno de IA (sistema experto, lógica difusa y modelos de ML). La zona horaria define
+ * la hora local que usa el asistente para reconocer el descanso nocturno.
  */
 @ConfigurationProperties(prefix = "smartpot.ai")
 public record AiProperties(
@@ -18,6 +18,4 @@ public record AiProperties(
         Duration evaluationInterval,
         Duration automationCooldown,
         int historySize,
-        ZoneId timezone
-) {
-}
+        ZoneId timezone) {}

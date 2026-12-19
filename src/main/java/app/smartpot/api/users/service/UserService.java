@@ -11,7 +11,9 @@ import app.smartpot.api.users.model.dto.UpdateProfileRequest;
 import app.smartpot.api.users.model.entity.User;
 import app.smartpot.api.users.repository.UserRepository;
 import app.smartpot.api.users.validator.PasswordPolicy;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -31,9 +33,15 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    public UserService(UserRepository userRepository, CropService cropService, NotificationService notificationService,
-                       ChannelService channelService, CropChannelService cropChannelService,
-                       PasswordResetTokenRepository resetTokenRepository, PasswordEncoder passwordEncoder, Clock clock) {
+    public UserService(
+            UserRepository userRepository,
+            CropService cropService,
+            NotificationService notificationService,
+            ChannelService channelService,
+            CropChannelService cropChannelService,
+            PasswordResetTokenRepository resetTokenRepository,
+            PasswordEncoder passwordEncoder,
+            Clock clock) {
         this.userRepository = userRepository;
         this.cropService = cropService;
         this.notificationService = notificationService;
@@ -49,8 +57,11 @@ public class UserService {
     }
 
     public User getById(String userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> ApiException.unauthorized("Tu cuenta ya no existe. Inicia sesión de nuevo"));
+        return userRepository
+                .findById(userId)
+                .orElseThrow(() ->
+                        ApiException.unauthorized(
+                                "Tu cuenta ya no existe. Inicia sesión de nuevo"));
     }
 
     public User updateProfile(String userId, UpdateProfileRequest request) {

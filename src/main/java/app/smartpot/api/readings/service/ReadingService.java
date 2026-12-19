@@ -12,7 +12,9 @@ import app.smartpot.api.readings.model.entity.Reading;
 import app.smartpot.api.readings.model.entity.ReadingSource;
 import app.smartpot.api.readings.repository.ReadingRepository;
 import app.smartpot.api.readings.validator.MeasureRanges;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
@@ -36,7 +38,14 @@ import java.util.Optional;
 public class ReadingService {
 
     public static final List<String> METRICS =
-            List.of("temperature", "humidity", "brightness", "ph", "tds", "atmosphere", "soilMoisture");
+            List.of(
+                    "temperature",
+                    "humidity",
+                    "brightness",
+                    "ph",
+                    "tds",
+                    "atmosphere",
+                    "soilMoisture");
     private static final int EXPORT_LIMIT = 50_000;
 
     private final ReadingRepository readingRepository;
@@ -48,9 +57,14 @@ public class ReadingService {
     private final Duration minInterval;
     private final int maxPageSize;
 
-    public ReadingService(ReadingRepository readingRepository, CropService cropService, CacheStore cacheStore,
-                          MongoTemplate mongoTemplate, ApplicationEventPublisher publisher, Clock clock,
-                          SmartPotProperties properties) {
+    public ReadingService(
+            ReadingRepository readingRepository,
+            CropService cropService,
+            CacheStore cacheStore,
+            MongoTemplate mongoTemplate,
+            ApplicationEventPublisher publisher,
+            Clock clock,
+            SmartPotProperties properties) {
         this.readingRepository = readingRepository;
         this.cropService = cropService;
         this.cacheStore = cacheStore;
@@ -74,7 +88,8 @@ public class ReadingService {
     }
 
     /**
-     * Telemetría del dispositivo. Se descarta si el cultivo no existe o si llega más rápido que el intervalo mínimo.
+     * Telemetría del dispositivo. Se descarta si el cultivo no existe o si llega más rápido que el
+     * intervalo mínimo.
      */
     public Optional<Reading> recordFromDevice(String cropId, Measures measures) {
         Optional<Crop> crop = cropService.find(cropId);
@@ -110,18 +125,19 @@ public class ReadingService {
     }
 
     public List<Reading> recent(String cropId, int count) {
-        return readingRepository.findByCropIdOrderByMeasuredAtDesc(cropId, PageRequest.of(0, count));
+        return readingRepository.findByCropIdOrderByMeasuredAtDesc(
+                cropId, PageRequest.of(0, count));
     }
 
-    /**
-     * Lecturas en orden cronológico para graficar. Por defecto, las últimas 24 horas.
-     */
-    public List<Reading> list(String ownerId, String cropId, Instant from, Instant to, Integer limit) {
+    /** Lecturas en orden cronológico para graficar. Por defecto, las últimas 24 horas. */
+    public List<Reading> list(
+            String ownerId, String cropId, Instant from, Instant to, Integer limit) {
         cropService.getOwned(ownerId, cropId);
         Window window = window(from, to);
         int size = limit == null ? maxPageSize : Math.clamp(limit, 1, maxPageSize);
-        List<Reading> readings = readingRepository.findByCropIdAndMeasuredAtBetweenOrderByMeasuredAtDesc(
-                cropId, window.from(), window.to(), PageRequest.of(0, size));
+        List<Reading> readings =
+                readingRepository.findByCropIdAndMeasuredAtBetweenOrderByMeasuredAtDesc(
+                        cropId, window.from(), window.to(), PageRequest.of(0, size));
         return readings.reversed();
     }
 
@@ -132,12 +148,27 @@ public class ReadingService {
         GroupOperation group = Aggregation.group().count().as("count");
         for (String metric : METRICS) {
             String field = "measures." + metric;
-            group = group.min(field).as(metric + "Min").avg(field).as(metric + "Avg").max(field).as(metric + "Max");
+            group =
+                    group.min(field)
+                            .as(metric + "Min")
+                            .avg(field)
+                            .as(metric + "Avg")
+                            .max(field)
+                            .as(metric + "Max");
         }
-        Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("cropId").is(new ObjectId(cropId)).and("measuredAt").gte(from).lte(to)),
-                group);
-        Document result = mongoTemplate.aggregate(aggregation, "readings", Document.class).getUniqueMappedResult();
+        Aggregation aggregation =
+                Aggregation.newAggregation(
+                        Aggregation.match(
+                                Criteria.where("cropId")
+                                        .is(new ObjectId(cropId))
+                                        .and("measuredAt")
+                                        .gte(from)
+                                        .lte(to)),
+                        group);
+        Document result =
+                mongoTemplate
+                        .aggregate(aggregation, "readings", Document.class)
+                        .getUniqueMappedResult();
         Map<String, ReadingSummaryResponse.MetricSummary> metrics = new LinkedHashMap<>();
         long count = 0;
         if (result != null) {
@@ -145,8 +176,12 @@ public class ReadingService {
             for (String metric : METRICS) {
                 Double avg = number(result.get(metric + "Avg"));
                 if (avg != null) {
-                    metrics.put(metric, new ReadingSummaryResponse.MetricSummary(
-                            number(result.get(metric + "Min")), round(avg), number(result.get(metric + "Max"))));
+                    metrics.put(
+                            metric,
+                            new ReadingSummaryResponse.MetricSummary(
+                                    number(result.get(metric + "Min")),
+                                    round(avg),
+                                    number(result.get(metric + "Max"))));
                 }
             }
         }
@@ -156,28 +191,45 @@ public class ReadingService {
     public String exportCsv(String ownerId, String cropId, Instant from, Instant to) {
         cropService.getOwned(ownerId, cropId);
         Window window = window(from, to);
-        List<Reading> readings = readingRepository.findByCropIdAndMeasuredAtBetweenOrderByMeasuredAtDesc(
-                cropId, window.from(), window.to(), PageRequest.of(0, EXPORT_LIMIT)).reversed();
-        StringBuilder csv = new StringBuilder("measuredAt,").append(String.join(",", METRICS)).append('\n');
+        List<Reading> readings =
+                readingRepository
+                        .findByCropIdAndMeasuredAtBetweenOrderByMeasuredAtDesc(
+                                cropId, window.from(), window.to(), PageRequest.of(0, EXPORT_LIMIT))
+                        .reversed();
+        StringBuilder csv =
+                new StringBuilder("measuredAt,").append(String.join(",", METRICS)).append('\n');
         for (Reading reading : readings) {
             Measures m = reading.getMeasures();
-            csv.append(reading.getMeasuredAt()).append(',')
-                    .append(cell(m.getTemperature())).append(',').append(cell(m.getHumidity())).append(',')
-                    .append(cell(m.getBrightness())).append(',').append(cell(m.getPh())).append(',')
-                    .append(cell(m.getTds())).append(',').append(cell(m.getAtmosphere())).append(',')
-                    .append(cell(m.getSoilMoisture())).append('\n');
+            csv.append(reading.getMeasuredAt())
+                    .append(',')
+                    .append(cell(m.getTemperature()))
+                    .append(',')
+                    .append(cell(m.getHumidity()))
+                    .append(',')
+                    .append(cell(m.getBrightness()))
+                    .append(',')
+                    .append(cell(m.getPh()))
+                    .append(',')
+                    .append(cell(m.getTds()))
+                    .append(',')
+                    .append(cell(m.getAtmosphere()))
+                    .append(',')
+                    .append(cell(m.getSoilMoisture()))
+                    .append('\n');
         }
         return csv.toString();
     }
 
     private Reading store(Crop crop, Measures measures, ReadingSource source) {
         MeasureRanges.validate(measures);
-        Reading reading = readingRepository.save(Reading.builder()
-                .cropId(crop.getId())
-                .measuredAt(clock.instant())
-                .measures(measures)
-                .source(source)
-                .build());
+        Reading reading =
+                readingRepository.save(
+                        Reading.builder()
+                                .cropId(crop.getId())
+                                .measuredAt(clock.instant())
+                                .measures(measures)
+                                .source(source)
+                                .build());
         publisher.publishEvent(new ReadingRecordedEvent(crop, reading));
         return reading;
     }
@@ -191,6 +243,5 @@ public class ReadingService {
         return new Window(start, end);
     }
 
-    private record Window(Instant from, Instant to) {
-    }
+    private record Window(Instant from, Instant to) {}
 }

@@ -5,9 +5,12 @@ import app.smartpot.api.users.model.dto.ChangePasswordRequest;
 import app.smartpot.api.users.model.dto.UpdateProfileRequest;
 import app.smartpot.api.users.model.dto.UserResponse;
 import app.smartpot.api.users.service.UserService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,20 +35,23 @@ public class UserController {
 
     @PutMapping
     @Operation(summary = "Actualizar nombre y apellido")
-    public UserResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
+    public UserResponse update(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         return UserMapper.toResponse(userService.updateProfile(jwt.getSubject(), request));
     }
 
     @PutMapping("/password")
     @Operation(summary = "Cambiar la contraseña")
-    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt,
-                                               @Valid @RequestBody ChangePasswordRequest request) {
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
         userService.changePassword(jwt.getSubject(), request);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping
-    @Operation(summary = "Eliminar mi cuenta", description = "Borra la cuenta con sus cultivos, lecturas, comandos y notificaciones")
+    @Operation(
+            summary = "Eliminar mi cuenta",
+            description = "Borra la cuenta con sus cultivos, lecturas, comandos y notificaciones")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt) {
         userService.deleteAccount(jwt.getSubject());
         return ResponseEntity.noContent().build();

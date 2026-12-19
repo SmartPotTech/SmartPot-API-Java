@@ -7,9 +7,12 @@ import app.smartpot.api.channels.model.dto.LinkCodeResponse;
 import app.smartpot.api.channels.model.entity.ChannelType;
 import app.smartpot.api.channels.service.ChannelService;
 import app.smartpot.api.exception.ApiException;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -43,16 +46,20 @@ public class ChannelController {
     }
 
     @PostMapping("/{type}/link")
-    @Operation(summary = "Crear un código de vinculación",
-            description = "Código de un solo uso, válido 10 minutos; la url abre el canal con el código")
+    @Operation(
+            summary = "Crear un código de vinculación",
+            description =
+                    "Código de un solo uso, válido 10 minutos; la url abre el canal con el código")
     public LinkCodeResponse link(@AuthenticationPrincipal Jwt jwt, @PathVariable String type) {
         return channelService.createLinkCode(jwt.getSubject(), parse(type));
     }
 
     @PutMapping("/links/{id}")
     @Operation(summary = "Activar, pausar o elegir qué notificaciones recibir")
-    public ChannelLinkResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
-                                      @Valid @RequestBody ChannelLinkUpdateRequest request) {
+    public ChannelLinkResponse update(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id,
+            @Valid @RequestBody ChannelLinkUpdateRequest request) {
         return channelService.update(jwt.getSubject(), id, request);
     }
 

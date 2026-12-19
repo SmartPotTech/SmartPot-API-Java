@@ -15,6 +15,4 @@ public record CommandResponse(
         String message,
         Instant createdAt,
         Instant sentAt,
-        Instant completedAt
-) {
-}
+        Instant completedAt) {}

@@ -1,9 +1,10 @@
 package app.smartpot.api.mqtt.service;
 
-import app.smartpot.api.support.TestProperties;
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
+import app.smartpot.api.support.TestProperties;
+
+import org.junit.jupiter.api.Test;
 
 class MqttTopicResolverTest {
 
@@ -22,9 +23,12 @@ class MqttTopicResolverTest {
     @Test
     void parsesEachKindOfIncomingTopic() {
         assertThat(resolver.parse(resolver.telemetry(CROP)))
-                .contains(new MqttTopicResolver.ParsedTopic(CROP, MqttTopicResolver.Kind.TELEMETRY));
+                .contains(
+                        new MqttTopicResolver.ParsedTopic(CROP, MqttTopicResolver.Kind.TELEMETRY));
         assertThat(resolver.parse(resolver.commandAck(CROP)))
-                .contains(new MqttTopicResolver.ParsedTopic(CROP, MqttTopicResolver.Kind.COMMAND_ACK));
+                .contains(
+                        new MqttTopicResolver.ParsedTopic(
+                                CROP, MqttTopicResolver.Kind.COMMAND_ACK));
         assertThat(resolver.parse(resolver.status(CROP)))
                 .contains(new MqttTopicResolver.ParsedTopic(CROP, MqttTopicResolver.Kind.STATUS));
     }
@@ -41,6 +45,7 @@ class MqttTopicResolverTest {
     void deviceAclPatternsUseTheUsernamePlaceholder() {
         assertThat(resolver.devicePublishPatterns()).allMatch(topic -> topic.contains("/%u/"));
         assertThat(resolver.deviceSubscribePattern()).isEqualTo("smartpot/v1/%u/commands");
-        assertThat(resolver.subscriptions()).contains("smartpot/v1/+/telemetry", "smartpot/v1/+/commands/ack");
+        assertThat(resolver.subscriptions())
+                .contains("smartpot/v1/+/telemetry", "smartpot/v1/+/commands/ack");
     }
 }

@@ -9,7 +9,9 @@ import app.smartpot.api.crops.model.event.CropDeletedEvent;
 import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.readings.model.ReadingRecordedEvent;
 import app.smartpot.api.readings.model.entity.Reading;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,9 +24,10 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Lleva las lecturas reales al servicio de IA para el aprendizaje continuo; las de los cultivos virtuales son
- * sintéticas y no se envían. Se acumulan en memoria y se envían por lotes; si la IA no responde, el lote vuelve a la cola y se intenta en el próximo ciclo.
- * La cola tiene tope: ante una caída larga se descartan primero las lecturas más antiguas.
+ * Lleva las lecturas reales al servicio de IA para el aprendizaje continuo; las de los cultivos
+ * virtuales son sintéticas y no se envían. Se acumulan en memoria y se envían por lotes; si la IA
+ * no responde, el lote vuelve a la cola y se intenta en el próximo ciclo. La cola tiene tope: ante
+ * una caída larga se descartan primero las lecturas más antiguas.
  */
 @Slf4j
 @Component
@@ -39,7 +42,8 @@ public class LearningFeed {
     private final boolean enabled;
     private final ZoneId timezone;
 
-    public LearningFeed(AiClient aiClient, AiProperties aiProperties, AiLearningProperties properties) {
+    public LearningFeed(
+            AiClient aiClient, AiProperties aiProperties, AiLearningProperties properties) {
         this.aiClient = aiClient;
         this.enabled = aiClient.isEnabled() && properties.enabled();
         this.timezone = aiProperties.timezone();
@@ -52,14 +56,20 @@ public class LearningFeed {
             return;
         }
         Reading reading = event.reading();
-        pending.addLast(new LearningReading(crop.getId(), crop.getType().name(), reading.getMeasuredAt(),
-                reading.getMeasuredAt().atZone(timezone).getHour(), reading.getMeasures()));
+        pending.addLast(
+                new LearningReading(
+                        crop.getId(),
+                        crop.getType().name(),
+                        reading.getMeasuredAt(),
+                        reading.getMeasuredAt().atZone(timezone).getHour(),
+                        reading.getMeasures()));
         if (size.incrementAndGet() > MAX_PENDING && pending.pollFirst() != null) {
             size.decrementAndGet();
         }
     }
 
-    @Scheduled(fixedDelayString = "${smartpot.ai.learning.flush-interval:PT1M}",
+    @Scheduled(
+            fixedDelayString = "${smartpot.ai.learning.flush-interval:PT1M}",
             initialDelayString = "${smartpot.ai.learning.flush-interval:PT1M}")
     public void flush() {
         while (!pending.isEmpty()) {
@@ -71,7 +81,9 @@ public class LearningFeed {
                     pending.addFirst(batch.get(i));
                 }
                 size.addAndGet(batch.size());
-                log.debug("La IA no recibió {} lecturas; se reintenta en el próximo ciclo", batch.size());
+                log.debug(
+                        "La IA no recibió {} lecturas; se reintenta en el próximo ciclo",
+                        batch.size());
                 return;
             }
         }

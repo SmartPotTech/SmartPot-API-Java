@@ -6,6 +6,7 @@ import app.smartpot.api.actuators.repository.ActuatorRepository;
 import app.smartpot.api.crops.service.CropService;
 import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.exception.ObjectIds;
+
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -42,12 +43,13 @@ public class ActuatorService {
         if (repository.existsByCropIdAndType(cropId, type)) {
             throw ApiException.conflict("El cultivo ya tiene un actuador de ese tipo");
         }
-        return repository.save(Actuator.builder()
-                .cropId(cropId)
-                .type(type)
-                .active(false)
-                .createdAt(clock.instant())
-                .build());
+        return repository.save(
+                Actuator.builder()
+                        .cropId(cropId)
+                        .type(type)
+                        .active(false)
+                        .createdAt(clock.instant())
+                        .build());
     }
 
     public void remove(String ownerId, String cropId, String actuatorId) {
@@ -57,7 +59,9 @@ public class ActuatorService {
 
     public Actuator getForCrop(String cropId, String actuatorId) {
         ObjectIds.require(actuatorId, NOT_FOUND);
-        return repository.findByIdAndCropId(actuatorId, cropId).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+        return repository
+                .findByIdAndCropId(actuatorId, cropId)
+                .orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 
     public Optional<Actuator> findByType(String cropId, ActuatorType type) {
@@ -65,14 +69,17 @@ public class ActuatorService {
     }
 
     /**
-     * Estado confirmado: encendido sin límite (active), encendido hasta una hora (runningUntil) o apagado.
+     * Estado confirmado: encendido sin límite (active), encendido hasta una hora (runningUntil) o
+     * apagado.
      */
     public void updateState(String actuatorId, boolean active, Instant runningUntil) {
-        repository.findById(actuatorId).ifPresent(actuator -> {
-            actuator.setActive(active);
-            actuator.setRunningUntil(runningUntil);
-            actuator.setLastChangedAt(clock.instant());
-            repository.save(actuator);
-        });
+        repository
+                .findById(actuatorId)
+                .ifPresent(actuator -> {
+                    actuator.setActive(active);
+                    actuator.setRunningUntil(runningUntil);
+                    actuator.setLastChangedAt(clock.instant());
+                    repository.save(actuator);
+                });
     }
 }

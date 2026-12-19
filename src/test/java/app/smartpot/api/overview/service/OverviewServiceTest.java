@@ -1,5 +1,10 @@
 package app.smartpot.api.overview.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import app.smartpot.api.actuators.model.entity.Actuator;
 import app.smartpot.api.actuators.model.entity.ActuatorType;
 import app.smartpot.api.actuators.service.ActuatorService;
@@ -21,6 +26,7 @@ import app.smartpot.api.readings.model.entity.Measures;
 import app.smartpot.api.readings.model.entity.Reading;
 import app.smartpot.api.readings.repository.ReadingSeriesRepository;
 import app.smartpot.api.readings.service.ReadingService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,11 +34,6 @@ import org.mockito.ArgumentCaptor;
 import java.time.*;
 import java.util.List;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 class OverviewServiceTest {
 
@@ -48,20 +49,50 @@ class OverviewServiceTest {
     private final NotificationService notificationService = mock(NotificationService.class);
     private final ReadingSeriesRepository seriesRepository = mock(ReadingSeriesRepository.class);
     private final AiClient aiClient = mock(AiClient.class);
-    private final Crop lettuce = Crop.builder().id(LETTUCE).ownerId(OWNER).name("Lechugas").type(CropType.LETTUCE)
-            .automationEnabled(true).device(Device.builder().online(true).build())
-            .health(new CropHealth(92, "EXCELLENT", "Excelente", NOW)).createdAt(NOW).build();
-    private final Crop tomato = Crop.builder().id(TOMATO).ownerId(OWNER).name("Tomates").type(CropType.TOMATO)
-            .device(Device.builder().online(true).build())
-            .health(new CropHealth(40, "POOR", "En riesgo", NOW)).createdAt(NOW).build();
+    private final Crop lettuce =
+            Crop.builder()
+                    .id(LETTUCE)
+                    .ownerId(OWNER)
+                    .name("Lechugas")
+                    .type(CropType.LETTUCE)
+                    .automationEnabled(true)
+                    .device(Device.builder().online(true).build())
+                    .health(new CropHealth(92, "EXCELLENT", "Excelente", NOW))
+                    .createdAt(NOW)
+                    .build();
+    private final Crop tomato =
+            Crop.builder()
+                    .id(TOMATO)
+                    .ownerId(OWNER)
+                    .name("Tomates")
+                    .type(CropType.TOMATO)
+                    .device(Device.builder().online(true).build())
+                    .health(new CropHealth(40, "POOR", "En riesgo", NOW))
+                    .createdAt(NOW)
+                    .build();
     private OverviewService service;
 
     @BeforeEach
     void setUp() {
-        service = new OverviewService(cropService, readingService, actuatorService, commandService, notificationService,
-                seriesRepository, aiClient, Clock.fixed(NOW, ZoneOffset.UTC),
-                new AiProperties(true, "http://ai", "t", Duration.ofSeconds(2), Duration.ofMinutes(5),
-                        Duration.ofMinutes(10), 48, ZoneId.of("America/Bogota")));
+        service =
+                new OverviewService(
+                        cropService,
+                        readingService,
+                        actuatorService,
+                        commandService,
+                        notificationService,
+                        seriesRepository,
+                        aiClient,
+                        Clock.fixed(NOW, ZoneOffset.UTC),
+                        new AiProperties(
+                                true,
+                                "http://ai",
+                                "t",
+                                Duration.ofSeconds(2),
+                                Duration.ofMinutes(5),
+                                Duration.ofMinutes(10),
+                                48,
+                                ZoneId.of("America/Bogota")));
         when(cropService.list(OWNER)).thenReturn(List.of(lettuce, tomato));
         when(readingService.latest(anyString())).thenReturn(Optional.empty());
     }
@@ -69,7 +100,8 @@ class OverviewServiceTest {
     @Test
     void totalsSummarizeTheWholeAccount() {
         when(notificationService.unreadCount(OWNER)).thenReturn(3L);
-        when(commandService.countSince(anyCollection(), eq(NOW.minus(Duration.ofHours(24))))).thenReturn(7L);
+        when(commandService.countSince(anyCollection(), eq(NOW.minus(Duration.ofHours(24)))))
+                .thenReturn(7L);
 
         OverviewResponse.Totals totals = service.overview(OWNER).totals();
 
@@ -84,20 +116,29 @@ class OverviewServiceTest {
 
     @Test
     void seriesGroupBucketsByCrop() {
-        when(seriesRepository.averages(anyCollection(), eq("temperature"), eq(NOW.minus(Duration.ofHours(24))), eq(30)))
-                .thenReturn(List.of(new ReadingSeriesRepository.Bucket(TOMATO, NOW, 24.456),
-                        new ReadingSeriesRepository.Bucket(LETTUCE, NOW, 18.2)));
+        when(seriesRepository.averages(
+                        anyCollection(),
+                        eq("temperature"),
+                        eq(NOW.minus(Duration.ofHours(24))),
+                        eq(30)))
+                .thenReturn(
+                        List.of(
+                                new ReadingSeriesRepository.Bucket(TOMATO, NOW, 24.456),
+                                new ReadingSeriesRepository.Bucket(LETTUCE, NOW, 18.2)));
 
         MetricSeriesResponse series = service.series(OWNER, "temperature", 24);
 
         assertThat(series.bucketMinutes()).isEqualTo(30);
-        assertThat(series.series()).extracting(MetricSeriesResponse.CropSeries::name).containsExactly("Lechugas", "Tomates");
+        assertThat(series.series())
+                .extracting(MetricSeriesResponse.CropSeries::name)
+                .containsExactly("Lechugas", "Tomates");
         assertThat(series.series().get(1).points().getFirst().value()).isEqualTo(24.46);
     }
 
     @Test
     void seriesRejectUnknownMetricsAndPeriods() {
-        assertThatThrownBy(() -> service.series(OWNER, "password", 24)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.series(OWNER, "password", 24))
+                .isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.series(OWNER, "ph", 500)).isInstanceOf(ApiException.class);
     }
 
@@ -110,11 +151,17 @@ class OverviewServiceTest {
 
     @Test
     void fleetSendsEveryCropWithItsLatestReadingActuatorsAndLocalHour() {
-        when(readingService.latest(LETTUCE)).thenReturn(Optional.of(Reading.builder()
-                .measures(Measures.builder().temperature(18.0).build()).build()));
+        when(readingService.latest(LETTUCE))
+                .thenReturn(
+                        Optional.of(
+                                Reading.builder()
+                                        .measures(Measures.builder().temperature(18.0).build())
+                                        .build()));
         when(actuatorService.listForCrop(anyString()))
                 .thenReturn(List.of(Actuator.builder().type(ActuatorType.WATER_PUMP).build()));
-        when(aiClient.fleet(any())).thenReturn(new FleetResponse(70.0, List.of(), List.of(), List.of(), List.of(), "ok"));
+        when(aiClient.fleet(any()))
+                .thenReturn(
+                        new FleetResponse(70.0, List.of(), List.of(), List.of(), List.of(), "ok"));
 
         service.fleet(OWNER);
 
@@ -122,7 +169,8 @@ class OverviewServiceTest {
         verify(aiClient).fleet(request.capture());
         assertThat(request.getValue().localHour()).isEqualTo(12);
         assertThat(request.getValue().crops()).hasSize(2);
-        assertThat(request.getValue().crops().getFirst().measures().getTemperature()).isEqualTo(18.0);
+        assertThat(request.getValue().crops().getFirst().measures().getTemperature())
+                .isEqualTo(18.0);
         assertThat(request.getValue().crops().getFirst().actuators()).containsExactly("WATER_PUMP");
         assertThat(request.getValue().crops().get(1).measures()).isNull();
     }

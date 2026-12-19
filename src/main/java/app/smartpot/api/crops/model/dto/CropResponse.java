@@ -17,9 +17,7 @@ public record CropResponse(
         DeviceStatus device,
         CropHealth health,
         ReadingResponse latestReading,
-        Instant createdAt
-) {
+        Instant createdAt) {
 
-    public record DeviceStatus(boolean online, Instant lastSeenAt, Instant keyRotatedAt) {
-    }
+    public record DeviceStatus(boolean online, Instant lastSeenAt, Instant keyRotatedAt) {}
 }

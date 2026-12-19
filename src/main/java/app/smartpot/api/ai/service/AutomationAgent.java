@@ -11,7 +11,9 @@ import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.notifications.model.entity.NotificationType;
 import app.smartpot.api.notifications.service.NotificationService;
 import app.smartpot.api.readings.model.ReadingRecordedEvent;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -20,8 +22,9 @@ import java.time.Duration;
 import java.util.Arrays;
 
 /**
- * Agente reactivo: percibe cada lectura, la hace evaluar por el servicio de IA y, si el cultivo tiene
- * el modo automático, ejecuta las acciones propuestas respetando un enfriamiento por actuador.
+ * Agente reactivo: percibe cada lectura, la hace evaluar por el servicio de IA y, si el cultivo
+ * tiene el modo automático, ejecuta las acciones propuestas respetando un enfriamiento por
+ * actuador.
  */
 @Slf4j
 @Component
@@ -38,9 +41,13 @@ public class AutomationAgent {
     private final Duration evaluationInterval;
     private final Duration automationCooldown;
 
-    public AutomationAgent(InsightService insightService, CommandService commandService,
-                           NotificationService notificationService, CacheStore cacheStore, AiClient aiClient,
-                           AiProperties properties) {
+    public AutomationAgent(
+            InsightService insightService,
+            CommandService commandService,
+            NotificationService notificationService,
+            CacheStore cacheStore,
+            AiClient aiClient,
+            AiProperties properties) {
         this.insightService = insightService;
         this.commandService = commandService;
         this.notificationService = notificationService;
@@ -94,9 +101,15 @@ public class AutomationAgent {
         }
         insight.diagnosis().stream()
                 .filter(item -> "CRITICAL".equalsIgnoreCase(item.severity()))
-                .forEach(item -> notificationService.notifyOnce("diagnosis:" + crop.getId() + ":" + item.parameter(),
-                        ALERT_COOLDOWN, crop.getOwnerId(), crop.getId(), NotificationType.ALERT,
-                        "Atención en " + crop.getName(), item.message() + " " + orEmpty(item.recommendation())));
+                .forEach(item ->
+                        notificationService.notifyOnce(
+                                "diagnosis:" + crop.getId() + ":" + item.parameter(),
+                                ALERT_COOLDOWN,
+                                crop.getOwnerId(),
+                                crop.getId(),
+                                NotificationType.ALERT,
+                                "Atención en " + crop.getName(),
+                                item.message() + " " + orEmpty(item.recommendation())));
     }
 
     private void act(Crop crop, InsightResponse insight) {
@@ -113,10 +126,18 @@ public class AutomationAgent {
             if (!cacheStore.setIfAbsent(cooldownKey, automationCooldown)) {
                 continue;
             }
-            commandService.requestFromAgent(crop, type, commandAction, action.durationSeconds(), action.reason())
-                    .ifPresent(command -> notificationService.notifyOnce("agent:" + crop.getId(),
-                            Duration.ofMinutes(30), crop.getOwnerId(), crop.getId(), NotificationType.AI,
-                            "El asistente actuó en " + crop.getName(), action.reason()));
+            commandService
+                    .requestFromAgent(
+                            crop, type, commandAction, action.durationSeconds(), action.reason())
+                    .ifPresent(command ->
+                            notificationService.notifyOnce(
+                                    "agent:" + crop.getId(),
+                                    Duration.ofMinutes(30),
+                                    crop.getOwnerId(),
+                                    crop.getId(),
+                                    NotificationType.AI,
+                                    "El asistente actuó en " + crop.getName(),
+                                    action.reason()));
         }
     }
 }

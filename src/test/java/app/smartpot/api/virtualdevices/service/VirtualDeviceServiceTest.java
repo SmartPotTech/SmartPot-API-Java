@@ -1,5 +1,11 @@
 package app.smartpot.api.virtualdevices.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import app.smartpot.api.crops.model.entity.Crop;
 import app.smartpot.api.crops.model.entity.CropKind;
 import app.smartpot.api.crops.model.entity.CropType;
@@ -17,6 +23,7 @@ import app.smartpot.api.virtualdevices.model.dto.VirtualDeviceResponse;
 import app.smartpot.api.virtualdevices.model.entity.VirtualDevice;
 import app.smartpot.api.virtualdevices.model.entity.VirtualMode;
 import app.smartpot.api.virtualdevices.repository.VirtualDeviceRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,42 +35,70 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
 class VirtualDeviceServiceTest {
 
     private static final String OWNER = "6718f0a1b2c3d4e5f6a7b000";
     private static final String CROP = "6718f0a1b2c3d4e5f6a7b8c9";
     private static final String REAL = "6718f0a1b2c3d4e5f6a7b8cb";
     private static final String ORPHAN = "6718f0a1b2c3d4e5f6a7b8ca";
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-09-27T12:00:00Z"), ZoneOffset.UTC);
+    private static final Clock CLOCK =
+            Clock.fixed(Instant.parse("2026-09-27T12:00:00Z"), ZoneOffset.UTC);
 
     private final VirtualDeviceRepository repository = mock(VirtualDeviceRepository.class);
     private final CropService cropService = mock(CropService.class);
     private final SimulatorClient simulator = mock(SimulatorClient.class);
-    private final Crop crop = Crop.builder().id(CROP).ownerId(OWNER).name("Lechugas").type(CropType.LETTUCE)
-            .kind(CropKind.VIRTUAL).build();
-    private final Crop realCrop = Crop.builder().id(REAL).ownerId(OWNER).name("Tomates").type(CropType.TOMATO)
-            .kind(CropKind.REAL).build();
+    private final Crop crop =
+            Crop.builder()
+                    .id(CROP)
+                    .ownerId(OWNER)
+                    .name("Lechugas")
+                    .type(CropType.LETTUCE)
+                    .kind(CropKind.VIRTUAL)
+                    .build();
+    private final Crop realCrop =
+            Crop.builder()
+                    .id(REAL)
+                    .ownerId(OWNER)
+                    .name("Tomates")
+                    .type(CropType.TOMATO)
+                    .kind(CropKind.REAL)
+                    .build();
     private VirtualDeviceService service;
 
     private static SimulatorPot pot(String cropId, boolean connected) {
-        return new SimulatorPot(cropId, "LETTUCE", "WEATHER", true, connected, 30, Map.of("soilMoisture", 64.0),
-                CLOCK.instant(), Map.of(), null, null, null, List.of(), null);
+        return new SimulatorPot(
+                cropId,
+                "LETTUCE",
+                "WEATHER",
+                true,
+                connected,
+                30,
+                Map.of("soilMoisture", 64.0),
+                CLOCK.instant(),
+                Map.of(),
+                null,
+                null,
+                null,
+                List.of(),
+                null);
     }
 
     private static VirtualDeviceRequest weather() {
-        return new VirtualDeviceRequest(VirtualMode.WEATHER, null,
-                new VirtualDeviceRequest.LocationRequest("Medellín", 6.245, -75.5715), 20);
+        return new VirtualDeviceRequest(
+                VirtualMode.WEATHER,
+                null,
+                new VirtualDeviceRequest.LocationRequest("Medellín", 6.245, -75.5715),
+                20);
     }
 
     private static VirtualDevice config(boolean active) {
-        return VirtualDevice.builder().cropId(CROP).ownerId(OWNER).mode(VirtualMode.AUTO).intervalSeconds(30)
-                .active(active).build();
+        return VirtualDevice.builder()
+                .cropId(CROP)
+                .ownerId(OWNER)
+                .mode(VirtualMode.AUTO)
+                .intervalSeconds(30)
+                .active(active)
+                .build();
     }
 
     @BeforeEach
@@ -77,12 +112,16 @@ class VirtualDeviceServiceTest {
         when(repository.findByCropId(CROP)).thenReturn(Optional.empty());
         when(repository.save(any(VirtualDevice.class))).thenAnswer(call -> call.getArgument(0));
         when(simulator.put(eq(CROP), any())).thenReturn(pot(CROP, true));
-        when(cropService.setLocation(any(), any())).thenAnswer(call -> {
-            Crop target = call.getArgument(0);
-            target.setPlacement(new Placement(Placement.Setting.OUTDOOR, Placement.Exposure.FULL_SUN,
-                    call.getArgument(1)));
-            return target;
-        });
+        when(cropService.setLocation(any(), any()))
+                .thenAnswer(call -> {
+                    Crop target = call.getArgument(0);
+                    target.setPlacement(
+                            new Placement(
+                                    Placement.Setting.OUTDOOR,
+                                    Placement.Exposure.FULL_SUN,
+                                    call.getArgument(1)));
+                    return target;
+                });
     }
 
     @Test
@@ -101,7 +140,8 @@ class VirtualDeviceServiceTest {
     void simulatesWithTheCropDeviceKey() {
         VirtualDeviceResponse response = service.configure(OWNER, CROP, weather());
 
-        ArgumentCaptor<SimulatorPotRequest> sent = ArgumentCaptor.forClass(SimulatorPotRequest.class);
+        ArgumentCaptor<SimulatorPotRequest> sent =
+                ArgumentCaptor.forClass(SimulatorPotRequest.class);
         verify(simulator).put(eq(CROP), sent.capture());
         assertThat(sent.getValue().key()).isEqualTo("clave-de-la-maceta-0001");
         assertThat(sent.getValue().cropType()).isEqualTo("LETTUCE");
@@ -109,7 +149,8 @@ class VirtualDeviceServiceTest {
         assertThat(sent.getValue().setting()).isEqualTo("OUTDOOR");
         assertThat(sent.getValue().exposure()).isEqualTo("FULL_SUN");
         assertThat(response.location().name()).isEqualTo("Medellín");
-        verify(cropService).setLocation(eq(crop), eq(new Placement.Location("Medellín", 6.245, -75.5715)));
+        verify(cropService)
+                .setLocation(eq(crop), eq(new Placement.Location("Medellín", 6.245, -75.5715)));
         assertThat(response.active()).isTrue();
         assertThat(response.running()).isTrue();
         assertThat(response.connected()).isTrue();
@@ -118,12 +159,17 @@ class VirtualDeviceServiceTest {
 
     @Test
     void weatherModeUsesTheLocationOfTheCrop() {
-        crop.setPlacement(new Placement(Placement.Setting.INDOOR, Placement.Exposure.PARTIAL_SUN,
-                new Placement.Location("Bogotá", 4.71, -74.07)));
+        crop.setPlacement(
+                new Placement(
+                        Placement.Setting.INDOOR,
+                        Placement.Exposure.PARTIAL_SUN,
+                        new Placement.Location("Bogotá", 4.71, -74.07)));
 
-        service.configure(OWNER, CROP, new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null));
+        service.configure(
+                OWNER, CROP, new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null));
 
-        ArgumentCaptor<SimulatorPotRequest> sent = ArgumentCaptor.forClass(SimulatorPotRequest.class);
+        ArgumentCaptor<SimulatorPotRequest> sent =
+                ArgumentCaptor.forClass(SimulatorPotRequest.class);
         verify(simulator).put(eq(CROP), sent.capture());
         assertThat(sent.getValue().location().name()).isEqualTo("Bogotá");
         assertThat(sent.getValue().setting()).isEqualTo("INDOOR");
@@ -151,34 +197,57 @@ class VirtualDeviceServiceTest {
 
     @Test
     void weatherModeNeedsALocation() {
-        assertThatThrownBy(() -> service.configure(OWNER, CROP,
-                new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null)))
+        assertThatThrownBy(() ->
+                        service.configure(
+                                OWNER,
+                                CROP,
+                                new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null)))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("ubicación");
-        assertThatThrownBy(() -> service.checkCanCreate(OWNER,
-                new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null), null))
+        assertThatThrownBy(() ->
+                        service.checkCanCreate(
+                                OWNER,
+                                new VirtualDeviceRequest(VirtualMode.WEATHER, null, null, null),
+                                null))
                 .hasMessageContaining("ubicación");
         verify(simulator, never()).put(any(), any());
     }
 
     @Test
     void manualGaugesKeepThePreviousValues() {
-        VirtualDevice existing = VirtualDevice.builder().cropId(CROP).ownerId(OWNER).mode(VirtualMode.MANUAL)
-                .manual(Measures.builder().ph(6.1).soilMoisture(70.0).build()).intervalSeconds(30).build();
+        VirtualDevice existing =
+                VirtualDevice.builder()
+                        .cropId(CROP)
+                        .ownerId(OWNER)
+                        .mode(VirtualMode.MANUAL)
+                        .manual(Measures.builder().ph(6.1).soilMoisture(70.0).build())
+                        .intervalSeconds(30)
+                        .build();
         when(repository.findByCropId(CROP)).thenReturn(Optional.of(existing));
 
-        service.configure(OWNER, CROP, new VirtualDeviceRequest(VirtualMode.MANUAL,
-                new VirtualDeviceRequest.ManualValues(null, null, null, null, null, null, 35.0), null, null));
+        service.configure(
+                OWNER,
+                CROP,
+                new VirtualDeviceRequest(
+                        VirtualMode.MANUAL,
+                        new VirtualDeviceRequest.ManualValues(
+                                null, null, null, null, null, null, 35.0),
+                        null,
+                        null));
 
-        ArgumentCaptor<SimulatorPotRequest> sent = ArgumentCaptor.forClass(SimulatorPotRequest.class);
+        ArgumentCaptor<SimulatorPotRequest> sent =
+                ArgumentCaptor.forClass(SimulatorPotRequest.class);
         verify(simulator).put(eq(CROP), sent.capture());
-        assertThat(sent.getValue().manual()).containsEntry("ph", 6.1).containsEntry("soilMoisture", 35.0);
+        assertThat(sent.getValue().manual())
+                .containsEntry("ph", 6.1)
+                .containsEntry("soilMoisture", 35.0);
         assertThat(sent.getValue().intervalSeconds()).isEqualTo(30);
     }
 
     @Test
     void limitsVirtualCropsPerAccount() {
-        when(repository.countByOwnerId(OWNER)).thenReturn((long) VirtualDeviceService.MAX_PER_ACCOUNT);
+        when(repository.countByOwnerId(OWNER))
+                .thenReturn((long) VirtualDeviceService.MAX_PER_ACCOUNT);
         assertThatThrownBy(() -> service.checkCanCreate(OWNER, null, null))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("hasta 5");
@@ -195,15 +264,18 @@ class VirtualDeviceServiceTest {
         verify(simulator).delete(CROP);
         assertThat(service.get(OWNER, CROP).active()).isFalse();
 
-        service.configure(OWNER, CROP, new VirtualDeviceRequest(VirtualMode.AUTO, null, null, null));
+        service.configure(
+                OWNER, CROP, new VirtualDeviceRequest(VirtualMode.AUTO, null, null, null));
         assertThat(existing.isActive()).isTrue();
         verify(simulator).put(eq(CROP), any());
     }
 
     @Test
     void foreignCropsAreNeverSimulated() {
-        when(cropService.getOwned("otra-persona", CROP)).thenThrow(ApiException.notFound("El cultivo no existe"));
-        assertThatThrownBy(() -> service.configure("otra-persona", CROP, weather())).isInstanceOf(ApiException.class);
+        when(cropService.getOwned("otra-persona", CROP))
+                .thenThrow(ApiException.notFound("El cultivo no existe"));
+        assertThatThrownBy(() -> service.configure("otra-persona", CROP, weather()))
+                .isInstanceOf(ApiException.class);
         verify(simulator, never()).put(any(), any());
     }
 
@@ -241,7 +313,9 @@ class VirtualDeviceServiceTest {
     void reportsWhenTheServerHasNoSimulator() {
         when(simulator.isAvailable()).thenReturn(false);
         assertThat(service.get(OWNER, CROP).available()).isFalse();
-        assertThatThrownBy(() -> service.configure(OWNER, CROP, weather())).isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> service.checkCanCreate(OWNER, null, null)).hasMessageContaining("no están habilitados");
+        assertThatThrownBy(() -> service.configure(OWNER, CROP, weather()))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.checkCanCreate(OWNER, null, null))
+                .hasMessageContaining("no están habilitados");
     }
 }

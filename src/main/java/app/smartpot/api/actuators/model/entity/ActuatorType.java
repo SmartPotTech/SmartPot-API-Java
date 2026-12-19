@@ -19,9 +19,7 @@ public enum ActuatorType {
         this.feminine = feminine;
     }
 
-    /**
-     * «La bomba de agua ya está encendida», «El ventilador ya está apagado».
-     */
+    /** «La bomba de agua ya está encendida», «El ventilador ya está apagado». */
     public String alreadyIn(boolean on) {
         return subject + " ya está " + (on ? "encendid" : "apagad") + (feminine ? "a" : "o");
     }

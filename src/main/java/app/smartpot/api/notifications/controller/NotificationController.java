@@ -3,8 +3,10 @@ package app.smartpot.api.notifications.controller;
 import app.smartpot.api.notifications.mapper.NotificationMapper;
 import app.smartpot.api.notifications.model.dto.NotificationResponse;
 import app.smartpot.api.notifications.service.NotificationService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -15,7 +17,9 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/notifications")
-@Tag(name = "Notificaciones", description = "Alertas de los cultivos, del dispositivo y del asistente de IA")
+@Tag(
+        name = "Notificaciones",
+        description = "Alertas de los cultivos, del dispositivo y del asistente de IA")
 public class NotificationController {
 
     private final NotificationService notificationService;
@@ -25,10 +29,13 @@ public class NotificationController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar mis notificaciones", description = "Más recientes primero; máximo 100")
-    public List<NotificationResponse> list(@AuthenticationPrincipal Jwt jwt,
-                                           @RequestParam(defaultValue = "false") boolean unreadOnly,
-                                           @RequestParam(defaultValue = "50") int limit) {
+    @Operation(
+            summary = "Listar mis notificaciones",
+            description = "Más recientes primero; máximo 100")
+    public List<NotificationResponse> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "false") boolean unreadOnly,
+            @RequestParam(defaultValue = "50") int limit) {
         return notificationService.list(jwt.getSubject(), unreadOnly, limit).stream()
                 .map(NotificationMapper::toResponse)
                 .toList();
@@ -42,7 +49,8 @@ public class NotificationController {
 
     @PutMapping("/{id}/read")
     @Operation(summary = "Marcar una notificación como leída")
-    public NotificationResponse markRead(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+    public NotificationResponse markRead(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         return NotificationMapper.toResponse(notificationService.markRead(jwt.getSubject(), id));
     }
 

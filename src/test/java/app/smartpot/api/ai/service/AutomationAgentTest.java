@@ -1,5 +1,8 @@
 package app.smartpot.api.ai.service;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import app.smartpot.api.actuators.model.entity.ActuatorType;
 import app.smartpot.api.ai.config.AiProperties;
 import app.smartpot.api.ai.model.dto.InsightResponse;
@@ -12,6 +15,7 @@ import app.smartpot.api.notifications.model.entity.NotificationType;
 import app.smartpot.api.notifications.service.NotificationService;
 import app.smartpot.api.readings.model.ReadingRecordedEvent;
 import app.smartpot.api.readings.model.entity.Reading;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,9 +24,6 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 class AutomationAgentTest {
 
@@ -34,24 +35,58 @@ class AutomationAgentTest {
     private final CacheStore cacheStore = mock(CacheStore.class);
     private final AiClient aiClient = mock(AiClient.class);
     private final Reading reading = Reading.builder().id("r1").cropId(CROP).build();
-    private final InsightResponse insight = new InsightResponse("LETTUCE",
-            new InsightResponse.Health(38.0, "POOR", "En riesgo", Map.of("soilMoisture", 10.0)),
-            List.of(new InsightResponse.Diagnosis("soilMoisture", 18.0, "LOW", "CRITICAL",
-                    "El sustrato está muy seco.", "Riega de inmediato.")),
-            List.of(), List.of(),
-            List.of(new InsightResponse.Action("WATER_PUMP", "ACTIVATE", 30, "Sustrato seco")),
-            List.of(), null, null, "Riega tu lechuga", null);
+    private final InsightResponse insight =
+            new InsightResponse(
+                    "LETTUCE",
+                    new InsightResponse.Health(
+                            38.0, "POOR", "En riesgo", Map.of("soilMoisture", 10.0)),
+                    List.of(
+                            new InsightResponse.Diagnosis(
+                                    "soilMoisture",
+                                    18.0,
+                                    "LOW",
+                                    "CRITICAL",
+                                    "El sustrato está muy seco.",
+                                    "Riega de inmediato.")),
+                    List.of(),
+                    List.of(),
+                    List.of(
+                            new InsightResponse.Action(
+                                    "WATER_PUMP", "ACTIVATE", 30, "Sustrato seco")),
+                    List.of(),
+                    null,
+                    null,
+                    "Riega tu lechuga",
+                    null);
     private AutomationAgent agent;
 
     private static Crop crop(boolean automation) {
-        return Crop.builder().id(CROP).ownerId("owner").name("Lechugas").automationEnabled(automation).build();
+        return Crop.builder()
+                .id(CROP)
+                .ownerId("owner")
+                .name("Lechugas")
+                .automationEnabled(automation)
+                .build();
     }
 
     @BeforeEach
     void setUp() {
-        agent = new AutomationAgent(insightService, commandService, notificationService, cacheStore, aiClient,
-                new AiProperties(true, "http://ai", "t", Duration.ofSeconds(2), Duration.ofMinutes(5),
-                        Duration.ofMinutes(10), 48, ZoneId.of("America/Bogota")));
+        agent =
+                new AutomationAgent(
+                        insightService,
+                        commandService,
+                        notificationService,
+                        cacheStore,
+                        aiClient,
+                        new AiProperties(
+                                true,
+                                "http://ai",
+                                "t",
+                                Duration.ofSeconds(2),
+                                Duration.ofMinutes(5),
+                                Duration.ofMinutes(10),
+                                48,
+                                ZoneId.of("America/Bogota")));
         when(aiClient.isEnabled()).thenReturn(true);
         when(cacheStore.setIfAbsent(anyString(), any())).thenReturn(true);
         when(insightService.evaluate(any(), any())).thenReturn(insight);
@@ -60,11 +95,14 @@ class AutomationAgentTest {
     @Test
     void executesRecommendedActionsWhenAutomationIsOn() {
         Crop crop = crop(true);
-        when(commandService.requestFromAgent(any(), any(), any(), any(), any())).thenReturn(Optional.of(new Command()));
+        when(commandService.requestFromAgent(any(), any(), any(), any(), any()))
+                .thenReturn(Optional.of(new Command()));
 
         agent.onReading(new ReadingRecordedEvent(crop, reading));
 
-        verify(commandService).requestFromAgent(crop, ActuatorType.WATER_PUMP, CommandAction.ACTIVATE, 30, "Sustrato seco");
+        verify(commandService)
+                .requestFromAgent(
+                        crop, ActuatorType.WATER_PUMP, CommandAction.ACTIVATE, 30, "Sustrato seco");
     }
 
     @Test
@@ -72,8 +110,15 @@ class AutomationAgentTest {
         agent.onReading(new ReadingRecordedEvent(crop(false), reading));
 
         verify(commandService, never()).requestFromAgent(any(), any(), any(), any(), any());
-        verify(notificationService).notifyOnce(startsWith("diagnosis:" + CROP), any(), eq("owner"), eq(CROP),
-                eq(NotificationType.ALERT), anyString(), anyString());
+        verify(notificationService)
+                .notifyOnce(
+                        startsWith("diagnosis:" + CROP),
+                        any(),
+                        eq("owner"),
+                        eq(CROP),
+                        eq(NotificationType.ALERT),
+                        anyString(),
+                        anyString());
     }
 
     @Test

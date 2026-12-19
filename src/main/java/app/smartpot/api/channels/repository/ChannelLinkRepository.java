@@ -2,6 +2,7 @@ package app.smartpot.api.channels.repository;
 
 import app.smartpot.api.channels.model.entity.ChannelLink;
 import app.smartpot.api.channels.model.entity.ChannelType;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;

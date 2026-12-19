@@ -13,7 +13,9 @@ import app.smartpot.api.crops.model.event.CropDeletedEvent;
 import app.smartpot.api.crops.service.CropService;
 import app.smartpot.api.exception.ApiException;
 import app.smartpot.api.notifications.model.entity.NotificationType;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -24,21 +26,22 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Avisos de cada cultivo por los canales externos: qué avisar, si al instante o en un resumen cada tantas horas, un
- * resumen diario a una hora fija y los chats con los que se comparte. Para compartir, el dueño genera un enlace de un
- * solo uso (10 minutos) y quien lo abre en el canal empieza a recibir los avisos de ese cultivo, sin entrar a la
- * cuenta.
+ * Avisos de cada cultivo por los canales externos: qué avisar, si al instante o en un resumen cada
+ * tantas horas, un resumen diario a una hora fija y los chats con los que se comparte. Para
+ * compartir, el dueño genera un enlace de un solo uso (10 minutos) y quien lo abre en el canal
+ * empieza a recibir los avisos de ese cultivo, sin entrar a la cuenta.
  */
 @Slf4j
 @Service
 public class CropChannelService {
 
     public static final int DEFAULT_DIGEST_HOURS = 6;
-    /**
-     * Los códigos para compartir se distinguen de los de vinculación por este prefijo.
-     */
+
+    /** Los códigos para compartir se distinguen de los de vinculación por este prefijo. */
     static final String SHARE_PREFIX = "c_";
-    private static final String RECIPIENT_NOT_FOUND = "Ese chat no recibe los avisos de este cultivo";
+
+    private static final String RECIPIENT_NOT_FOUND =
+            "Ese chat no recibe los avisos de este cultivo";
 
     private final CropChannelRepository repository;
     private final ChannelService channelService;
@@ -47,8 +50,12 @@ public class CropChannelService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public CropChannelService(CropChannelRepository repository, ChannelService channelService, CropService cropService,
-                              CacheStore cacheStore, Clock clock) {
+    public CropChannelService(
+            CropChannelRepository repository,
+            ChannelService channelService,
+            CropService cropService,
+            CacheStore cacheStore,
+            Clock clock) {
         this.repository = repository;
         this.channelService = channelService;
         this.cropService = cropService;
@@ -66,11 +73,13 @@ public class CropChannelService {
 
     public List<CropChannelResponse> list(String ownerId, String cropId) {
         Crop crop = cropService.getOwned(ownerId, cropId);
-        return Arrays.stream(ChannelType.values()).map(type -> response(crop, settings(crop, type))).toList();
+        return Arrays.stream(ChannelType.values())
+                .map(type -> response(crop, settings(crop, type)))
+                .toList();
     }
 
-    public CropChannelResponse update(String ownerId, String cropId, ChannelType type,
-                                      CropChannelUpdateRequest request) {
+    public CropChannelResponse update(
+            String ownerId, String cropId, ChannelType type, CropChannelUpdateRequest request) {
         Crop crop = cropService.getOwned(ownerId, cropId);
         channelService.available(type, true);
         CropChannel settings = settings(crop, type);
@@ -79,8 +88,10 @@ public class CropChannelService {
             settings.setEnabled(request.enabled());
         }
         if (request.events() != null) {
-            settings.setEvents(request.events().isEmpty() ? EnumSet.noneOf(NotificationType.class)
-                    : EnumSet.copyOf(request.events()));
+            settings.setEvents(
+                    request.events().isEmpty()
+                            ? EnumSet.noneOf(NotificationType.class)
+                            : EnumSet.copyOf(request.events()));
         }
         if (request.delivery() != null && request.delivery() != settings.getDelivery()) {
             settings.setDelivery(request.delivery());
@@ -106,20 +117,22 @@ public class CropChannelService {
         Crop crop = cropService.getOwned(ownerId, cropId);
         NotificationChannel channel = channelService.available(type, true).orElseThrow();
         if (settings(crop, type).getRecipients().size() >= CropChannel.MAX_RECIPIENTS) {
-            throw ApiException.badRequest("Puedes compartir un cultivo con hasta " + CropChannel.MAX_RECIPIENTS
-                    + " chats");
+            throw ApiException.badRequest(
+                    "Puedes compartir un cultivo con hasta "
+                            + CropChannel.MAX_RECIPIENTS
+                            + " chats");
         }
         byte[] bytes = new byte[18];
         random.nextBytes(bytes);
         String code = SHARE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         cacheStore.put(codeKey(type, code), crop.getId(), ChannelService.CODE_TTL);
-        return new LinkCodeResponse(type, code, channel.linkUrl(code), clock.instant().plus(ChannelService.CODE_TTL));
+        return new LinkCodeResponse(
+                type, code, channel.linkUrl(code), clock.instant().plus(ChannelService.CODE_TTL));
     }
 
-    /**
-     * Completa la invitación desde el canal: el chat queda recibiendo los avisos del cultivo.
-     */
-    public Optional<Crop> acceptShare(ChannelType type, String code, String address, String displayName) {
+    /** Completa la invitación desde el canal: el chat queda recibiendo los avisos del cultivo. */
+    public Optional<Crop> acceptShare(
+            ChannelType type, String code, String address, String displayName) {
         if (!isShareCode(code) || code.length() > 64) {
             return Optional.empty();
         }
@@ -131,8 +144,9 @@ public class CropChannelService {
             if (recipients.size() >= CropChannel.MAX_RECIPIENTS) {
                 return;
             }
-            recipients.add(new CropChannel.Recipient(UUID.randomUUID().toString(), address, displayName,
-                    clock.instant()));
+            recipients.add(
+                    new CropChannel.Recipient(
+                            UUID.randomUUID().toString(), address, displayName, clock.instant()));
             settings.setRecipients(recipients);
             settings.setUpdatedAt(clock.instant());
             repository.save(settings);
@@ -141,10 +155,13 @@ public class CropChannelService {
         return crop;
     }
 
-    public void removeRecipient(String ownerId, String cropId, ChannelType type, String recipientId) {
+    public void removeRecipient(
+            String ownerId, String cropId, ChannelType type, String recipientId) {
         Crop crop = cropService.getOwned(ownerId, cropId);
-        CropChannel settings = repository.findByCropIdAndType(crop.getId(), type)
-                .orElseThrow(() -> ApiException.notFound(RECIPIENT_NOT_FOUND));
+        CropChannel settings =
+                repository
+                        .findByCropIdAndType(crop.getId(), type)
+                        .orElseThrow(() -> ApiException.notFound(RECIPIENT_NOT_FOUND));
         if (!settings.getRecipients().removeIf(recipient -> recipient.id().equals(recipientId))) {
             throw ApiException.notFound(RECIPIENT_NOT_FOUND);
         }
@@ -152,9 +169,7 @@ public class CropChannelService {
         repository.save(settings);
     }
 
-    /**
-     * Cultivos que se comparten con un chat.
-     */
+    /** Cultivos que se comparten con un chat. */
     public List<Crop> sharedWith(ChannelType type, String address) {
         return repository.findByTypeAndRecipientsAddress(type, address).stream()
                 .map(settings -> cropService.find(settings.getCropId()))
@@ -162,9 +177,7 @@ public class CropChannelService {
                 .toList();
     }
 
-    /**
-     * El chat deja de recibir los avisos de todos los cultivos compartidos con él.
-     */
+    /** El chat deja de recibir los avisos de todos los cultivos compartidos con él. */
     public int leave(ChannelType type, String address) {
         List<CropChannel> shared = repository.findByTypeAndRecipientsAddress(type, address);
         shared.forEach(settings -> removeAddress(settings, address));
@@ -192,35 +205,49 @@ public class CropChannelService {
         repository.deleteByCropId(event.cropId());
     }
 
-    /**
-     * Lo guardado o, si no hay nada, lo que el dueño eligió en su perfil, al instante.
-     */
+    /** Lo guardado o, si no hay nada, lo que el dueño eligió en su perfil, al instante. */
     CropChannel settings(Crop crop, ChannelType type) {
-        return repository.findByCropIdAndType(crop.getId(), type).orElseGet(() -> CropChannel.builder()
-                .cropId(crop.getId())
-                .ownerId(crop.getOwnerId())
-                .type(type)
-                .enabled(true)
-                .events(EnumSet.copyOf(channelService.link(crop.getOwnerId(), type)
-                        .map(ChannelLink::getEvents)
-                        .filter(events -> !events.isEmpty())
-                        .orElse(ChannelService.DEFAULT_EVENTS)))
-                .delivery(CropChannel.Delivery.INSTANT)
-                .digestHours(DEFAULT_DIGEST_HOURS)
-                .recipients(new ArrayList<>())
-                .build());
+        return repository
+                .findByCropIdAndType(crop.getId(), type)
+                .orElseGet(() ->
+                        CropChannel.builder()
+                                .cropId(crop.getId())
+                                .ownerId(crop.getOwnerId())
+                                .type(type)
+                                .enabled(true)
+                                .events(
+                                        EnumSet.copyOf(
+                                                channelService
+                                                        .link(crop.getOwnerId(), type)
+                                                        .map(ChannelLink::getEvents)
+                                                        .filter(events -> !events.isEmpty())
+                                                        .orElse(ChannelService.DEFAULT_EVENTS)))
+                                .delivery(CropChannel.Delivery.INSTANT)
+                                .digestHours(DEFAULT_DIGEST_HOURS)
+                                .recipients(new ArrayList<>())
+                                .build());
     }
 
     private CropChannelResponse response(Crop crop, CropChannel settings) {
         ChannelType type = settings.getType();
-        return new CropChannelResponse(type, ChannelService.nameOf(type),
+        return new CropChannelResponse(
+                type,
+                ChannelService.nameOf(type),
                 channelService.available(type, false).isPresent(),
-                channelService.link(crop.getOwnerId(), type).isPresent(), settings.isEnabled(),
-                settings.getEvents() == null ? EnumSet.noneOf(NotificationType.class) : settings.getEvents(),
-                settings.getDelivery(), settings.getDigestHours(), settings.getDailySummaryAt(),
+                channelService.link(crop.getOwnerId(), type).isPresent(),
+                settings.isEnabled(),
+                settings.getEvents() == null
+                        ? EnumSet.noneOf(NotificationType.class)
+                        : settings.getEvents(),
+                settings.getDelivery(),
+                settings.getDigestHours(),
+                settings.getDailySummaryAt(),
                 settings.getRecipients().stream()
-                        .map(recipient -> new CropChannelResponse.RecipientResponse(recipient.id(),
-                                recipient.displayName(), recipient.addedAt()))
+                        .map(recipient ->
+                                new CropChannelResponse.RecipientResponse(
+                                        recipient.id(),
+                                        recipient.displayName(),
+                                        recipient.addedAt()))
                         .toList());
     }
 }

@@ -20,7 +20,9 @@ import app.smartpot.api.notifications.model.entity.NotificationType;
 import app.smartpot.api.notifications.service.NotificationService;
 import app.smartpot.api.readings.repository.ReadingRepository;
 import app.smartpot.api.security.service.EncryptionService;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -62,11 +64,19 @@ public class CropService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public CropService(CropRepository cropRepository, ReadingRepository readingRepository,
-                       ActuatorRepository actuatorRepository, CommandRepository commandRepository,
-                       NotificationService notificationService, DeviceProvisioner deviceProvisioner,
-                       EncryptionService encryptionService, MqttTopicResolver topics, MqttProperties mqttProperties,
-                       MongoTemplate mongoTemplate, ApplicationEventPublisher publisher, Clock clock) {
+    public CropService(
+            CropRepository cropRepository,
+            ReadingRepository readingRepository,
+            ActuatorRepository actuatorRepository,
+            CommandRepository commandRepository,
+            NotificationService notificationService,
+            DeviceProvisioner deviceProvisioner,
+            EncryptionService encryptionService,
+            MqttTopicResolver topics,
+            MqttProperties mqttProperties,
+            MongoTemplate mongoTemplate,
+            ApplicationEventPublisher publisher,
+            Clock clock) {
         this.cropRepository = cropRepository;
         this.readingRepository = readingRepository;
         this.actuatorRepository = actuatorRepository;
@@ -94,30 +104,50 @@ public class CropService {
 
     public CreatedCrop create(String ownerId, CropRequest request) {
         if (cropRepository.countByOwnerId(ownerId) >= MAX_CROPS_PER_USER) {
-            throw ApiException.badRequest("Alcanzaste el máximo de " + MAX_CROPS_PER_USER + " cultivos por cuenta");
+            throw ApiException.badRequest(
+                    "Alcanzaste el máximo de " + MAX_CROPS_PER_USER + " cultivos por cuenta");
         }
         Instant now = clock.instant();
         String key = newDeviceKey();
         CropKind kind = request.kind() != null ? request.kind() : CropKind.REAL;
-        Crop crop = cropRepository.save(Crop.builder()
-                .ownerId(ownerId)
-                .name(request.name().trim())
-                .type(request.type())
-                .kind(kind)
-                .form(request.form() != null ? request.form() : CropForm.POT)
-                .placement(request.placement() == null ? null : request.placement().toPlacement())
-                .automationEnabled(false)
-                .device(Device.builder().keyCiphertext(encryptionService.encrypt(key)).keyRotatedAt(now).build())
-                .createdAt(now)
-                .updatedAt(now)
-                .build());
+        Crop crop =
+                cropRepository.save(
+                        Crop.builder()
+                                .ownerId(ownerId)
+                                .name(request.name().trim())
+                                .type(request.type())
+                                .kind(kind)
+                                .form(request.form() != null ? request.form() : CropForm.POT)
+                                .placement(
+                                        request.placement() == null
+                                                ? null
+                                                : request.placement().toPlacement())
+                                .automationEnabled(false)
+                                .device(
+                                        Device.builder()
+                                                .keyCiphertext(encryptionService.encrypt(key))
+                                                .keyRotatedAt(now)
+                                                .build())
+                                .createdAt(now)
+                                .updatedAt(now)
+                                .build());
         // El simulador maneja los seis actuadores; el firmware, tres (se pueden agregar más).
-        List<ActuatorType> actuators = crop.isVirtual() ? List.of(ActuatorType.values()) : DEFAULT_ACTUATORS;
-        actuators.forEach(type -> actuatorRepository.save(Actuator.builder()
-                .cropId(crop.getId()).type(type).active(false).createdAt(now).build()));
+        List<ActuatorType> actuators =
+                crop.isVirtual() ? List.of(ActuatorType.values()) : DEFAULT_ACTUATORS;
+        actuators.forEach(type ->
+                actuatorRepository.save(
+                        Actuator.builder()
+                                .cropId(crop.getId())
+                                .type(type)
+                                .active(false)
+                                .createdAt(now)
+                                .build()));
         // Un cultivo virtual también tiene cuenta en el broker: el simulador publica con ella.
         deviceProvisioner.provision(crop.getId(), key, false);
-        log.info("Cultivo {} {} creado", kind == CropKind.VIRTUAL ? "virtual" : "real", crop.getId());
+        log.info(
+                "Cultivo {} {} creado",
+                kind == CropKind.VIRTUAL ? "virtual" : "real",
+                crop.getId());
         return new CreatedCrop(crop, crop.isVirtual() ? null : credentials(crop, key));
     }
 
@@ -127,7 +157,9 @@ public class CropService {
 
     public Crop getOwned(String ownerId, String cropId) {
         ObjectIds.require(cropId, NOT_FOUND);
-        return cropRepository.findByIdAndOwnerId(cropId, ownerId).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+        return cropRepository
+                .findByIdAndOwnerId(cropId, ownerId)
+                .orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 
     public Optional<Crop> find(String cropId) {
@@ -137,14 +169,18 @@ public class CropService {
     public Crop update(String ownerId, String cropId, CropRequest request) {
         Crop crop = getOwned(ownerId, cropId);
         if (request.kind() != null && request.kind() != kindOf(crop)) {
-            throw ApiException.badRequest("Un cultivo no puede pasar de real a virtual ni al revés: crea uno nuevo");
+            throw ApiException.badRequest(
+                    "Un cultivo no puede pasar de real a virtual ni al revés: crea uno nuevo");
         }
         crop.setName(request.name().trim());
         crop.setType(request.type());
         if (request.form() != null) {
             crop.setForm(request.form());
         }
-        Placement placement = request.placement() == null ? crop.getPlacement() : request.placement().toPlacement();
+        Placement placement =
+                request.placement() == null
+                        ? crop.getPlacement()
+                        : request.placement().toPlacement();
         boolean moved = !Objects.equals(placement, crop.getPlacement());
         crop.setPlacement(placement);
         crop.setHealth(null);
@@ -157,20 +193,25 @@ public class CropService {
     }
 
     /**
-     * Cambia solo el lugar (la simulación de un cultivo virtual lo elige al seguir un clima). Sin lugar previo, el
-     * cultivo queda al aire libre a pleno sol, que es como se simulaba antes de existir el lugar.
+     * Cambia solo el lugar (la simulación de un cultivo virtual lo elige al seguir un clima). Sin
+     * lugar previo, el cultivo queda al aire libre a pleno sol, que es como se simulaba antes de
+     * existir el lugar.
      */
     public Crop setLocation(Crop crop, Placement.Location location) {
         Placement current = crop.getPlacement();
-        Placement placement = current == null
-                ? new Placement(Placement.Setting.OUTDOOR, Placement.Exposure.FULL_SUN, location)
-                : current.withLocation(location);
+        Placement placement =
+                current == null
+                        ? new Placement(
+                                Placement.Setting.OUTDOOR, Placement.Exposure.FULL_SUN, location)
+                        : current.withLocation(location);
         if (placement.equals(current)) {
             return crop;
         }
         crop.setPlacement(placement);
-        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(crop.getId())),
-                new Update().set("placement", placement).set("updatedAt", clock.instant()), Crop.class);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(crop.getId())),
+                new Update().set("placement", placement).set("updatedAt", clock.instant()),
+                Crop.class);
         return crop;
     }
 
@@ -181,13 +222,12 @@ public class CropService {
         return cropRepository.save(crop);
     }
 
-    /**
-     * Modo automático para varios cultivos a la vez; sin ids, para todos los de la cuenta.
-     */
+    /** Modo automático para varios cultivos a la vez; sin ids, para todos los de la cuenta. */
     public List<Crop> setAutomation(String ownerId, List<String> cropIds, boolean enabled) {
-        List<Crop> crops = cropIds == null || cropIds.isEmpty()
-                ? list(ownerId)
-                : cropIds.stream().distinct().map(id -> getOwned(ownerId, id)).toList();
+        List<Crop> crops =
+                cropIds == null || cropIds.isEmpty()
+                        ? list(ownerId)
+                        : cropIds.stream().distinct().map(id -> getOwned(ownerId, id)).toList();
         Instant now = clock.instant();
         crops.forEach(crop -> {
             crop.setAutomationEnabled(enabled);
@@ -235,30 +275,40 @@ public class CropService {
     }
 
     /**
-     * Actualiza solo el estado del dispositivo para no pisar cambios hechos en paralelo desde la web.
+     * Actualiza solo el estado del dispositivo para no pisar cambios hechos en paralelo desde la
+     * web.
      */
     public void markDeviceSeen(String cropId, Boolean online) {
         Update update = new Update().set("device.lastSeenAt", clock.instant());
         if (online != null) {
             update.set("device.online", online);
         }
-        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(cropId)), update, Crop.class);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(cropId)), update, Crop.class);
     }
 
     public void updateDeviceStatus(String cropId, boolean online) {
-        find(cropId).ifPresent(crop -> {
-            markDeviceSeen(cropId, online);
-            if (!online) {
-                notificationService.notifyOnce("offline:" + cropId, Duration.ofHours(1), crop.getOwnerId(), cropId,
-                        NotificationType.DEVICE, "Cultivo desconectado",
-                        "«" + crop.getName() + "» perdió la conexión con SmartPot.");
-            }
-        });
+        find(cropId)
+                .ifPresent(crop -> {
+                    markDeviceSeen(cropId, online);
+                    if (!online) {
+                        notificationService.notifyOnce(
+                                "offline:" + cropId,
+                                Duration.ofHours(1),
+                                crop.getOwnerId(),
+                                cropId,
+                                NotificationType.DEVICE,
+                                "Cultivo desconectado",
+                                "«" + crop.getName() + "» perdió la conexión con SmartPot.");
+                    }
+                });
     }
 
     public void updateHealth(String cropId, CropHealth health) {
-        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(cropId)),
-                new Update().set("health", health), Crop.class);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(cropId)),
+                new Update().set("health", health),
+                Crop.class);
     }
 
     private void deleteCascade(Crop crop) {
@@ -282,8 +332,11 @@ public class CropService {
                 mqttProperties.websocketUrl(),
                 cropId,
                 key,
-                new DeviceCredentialsResponse.Topics(topics.telemetry(cropId), topics.commands(cropId),
-                        topics.commandAck(cropId), topics.status(cropId)),
+                new DeviceCredentialsResponse.Topics(
+                        topics.telemetry(cropId),
+                        topics.commands(cropId),
+                        topics.commandAck(cropId),
+                        topics.status(cropId)),
                 crop.getDevice() == null ? null : crop.getDevice().getKeyRotatedAt());
     }
 
@@ -293,6 +346,5 @@ public class CropService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    public record CreatedCrop(Crop crop, DeviceCredentialsResponse credentials) {
-    }
+    public record CreatedCrop(Crop crop, DeviceCredentialsResponse credentials) {}
 }

@@ -12,8 +12,7 @@ public record ErrorResponse(
         String message,
         String path,
         Instant timestamp,
-        Map<String, String> fields
-) {
+        Map<String, String> fields) {
 
     public static ErrorResponse of(int status, String error, String message, String path) {
         return new ErrorResponse(status, error, message, path, Instant.now(), Map.of());

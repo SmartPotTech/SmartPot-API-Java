@@ -2,6 +2,7 @@ package app.smartpot.api.channels.repository;
 
 import app.smartpot.api.channels.model.entity.ChannelType;
 import app.smartpot.api.channels.model.entity.CropChannel;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

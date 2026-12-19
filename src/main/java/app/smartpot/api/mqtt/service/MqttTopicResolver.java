@@ -2,14 +2,13 @@ package app.smartpot.api.mqtt.service;
 
 import app.smartpot.api.exception.ObjectIds;
 import app.smartpot.api.mqtt.config.MqttProperties;
+
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Contrato de tópicos v1: {prefijo}/{cropId}/telemetry | commands | commands/ack | status.
- */
+/** Contrato de tópicos v1: {prefijo}/{cropId}/telemetry | commands | commands/ack | status. */
 @Component
 public class MqttTopicResolver {
 
@@ -43,7 +42,8 @@ public class MqttTopicResolver {
     }
 
     /**
-     * Patrones para las ACL del rol de dispositivo: %u es el usuario MQTT, que es el id del cultivo.
+     * Patrones para las ACL del rol de dispositivo: %u es el usuario MQTT, que es el id del
+     * cultivo.
      */
     public List<String> devicePublishPatterns() {
         return List.of(telemetry("%u"), commandAck("%u"), status("%u"));
@@ -78,8 +78,11 @@ public class MqttTopicResolver {
         return Optional.empty();
     }
 
-    public enum Kind {TELEMETRY, COMMAND_ACK, STATUS}
-
-    public record ParsedTopic(String cropId, Kind kind) {
+    public enum Kind {
+        TELEMETRY,
+        COMMAND_ACK,
+        STATUS
     }
+
+    public record ParsedTopic(String cropId, Kind kind) {}
 }
